@@ -1,0 +1,45 @@
+name: Update Latest GFS Initial Field
+
+on:
+  schedule:
+    # NOAA GFS 00Z, 06Z, 12Z, 18Z cycles complete around 04:30, 10:30, 16:30, 22:30 UTC
+    # (Taipei CST: 00:30, 06:30, 12:30, 18:30 daily)
+    - cron: "30 4,10,16,22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-gfs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install eccodes and Python dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libeccodes0 libeccodes-dev
+          python3 -m pip install --upgrade pip -q
+          pip install -q numpy scipy requests eccodes
+
+      - name: Fetch latest NOAA GFS 0.5° East Asia synoptic dataset
+        run: |
+          python3 fetch_gfs.py
+          mkdir -p public/data
+          cp data/gfs_east_asia.json public/data/gfs_east_asia.json
+          cp data/east_asia_geo.json public/data/east_asia_geo.json
+
+      - name: Commit and push updated initial field
+        run: |
+          git config user.name "GFS Auto-Updater"
+          git config user.email "actions@users.noreply.github.com"
+          if git diff --quiet public/data/gfs_east_asia.json; then
+            echo "No newer GFS run available."
+          else
+            RUN_ID=$(python3 -c "import json; m=json.load(open('public/data/gfs_east_asia.json'))['meta']; print(m.get('run_id', 'latest'))")
+            git add public/data/gfs_east_asia.json public/data/east_asia_geo.json
+            git commit -m "chore(data): update GFS initial field to ${RUN_ID}"
+            git push
+          fi

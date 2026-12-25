@@ -1,0 +1,26 @@
+{
+  "name": "東亞綜觀天氣圖系統",
+  "short_name": "東亞天氣圖",
+  "description": "中央氣象署 ASAS 標準底圖｜NOAA GFS 0.5° 地面至 300 hPa 五層綜觀天氣圖（含低壓與冷暖滯留鋒面）",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
