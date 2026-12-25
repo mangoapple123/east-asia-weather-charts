@@ -166,7 +166,6 @@ REMOTE_LIVE_UPDATER_SNIPPET = f"""    // =======================================
     }}
 
     async function fetchBestGfsJson() {{
-      // On Netlify/public hosting, check GitHub Raw auto-updated feed first so every 6-hour GFS run arrives automatically
       const urls = isLocalServer
         ? [`/data/gfs_east_asia.json?t=${{Date.now()}}`]
         : [`${{REMOTE_GFS_URL}}?t=${{Date.now()}}`, `/data/gfs_east_asia.json?t=${{Date.now()}}`];

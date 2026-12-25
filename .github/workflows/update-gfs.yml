@@ -2,13 +2,19 @@ name: Update Latest GFS Initial Field
 
 on:
   schedule:
-    # NOAA GFS 00Z, 06Z, 12Z, 18Z cycles complete around 04:30, 10:30, 16:30, 22:30 UTC
-    # (Taipei CST: 00:30, 06:30, 12:30, 18:30 daily)
+    # Starting at 11:00 AM Taipei CST (03:00 UTC) every 6 hours: 11:00, 17:00, 23:00, 05:00 CST
+    # Plus fast follow-up checks (+45m and +90m) to catch f000 initial field & full f072 the moment NOMADS publishes them
+    - cron: "0 3,9,15,21 * * *"
+    - cron: "45 3,9,15,21 * * *"
     - cron: "30 4,10,16,22 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: gfs-update
+  cancel-in-progress: false
 
 jobs:
   update-gfs:
@@ -24,10 +30,12 @@ jobs:
           python3 -m pip install --upgrade pip -q
           pip install -q numpy scipy requests eccodes
 
-      - name: Fetch latest NOAA GFS 0.5° East Asia synoptic dataset
+      - name: Check NOMADS and fetch latest NOAA GFS 0.5° cycle
         run: |
+          mkdir -p data public/data
+          cp public/data/gfs_east_asia.json data/gfs_east_asia.json || true
+          cp public/data/east_asia_geo.json data/east_asia_geo.json || true
           python3 fetch_gfs.py
-          mkdir -p public/data
           cp data/gfs_east_asia.json public/data/gfs_east_asia.json
           cp data/east_asia_geo.json public/data/east_asia_geo.json
 
@@ -36,9 +44,9 @@ jobs:
           git config user.name "GFS Auto-Updater"
           git config user.email "actions@users.noreply.github.com"
           if git diff --quiet public/data/gfs_east_asia.json; then
-            echo "No newer GFS run available."
+            echo "No newer GFS run or additional forecast hours available yet."
           else
-            RUN_ID=$(python3 -c "import json; m=json.load(open('public/data/gfs_east_asia.json'))['meta']; print(m.get('run_id', 'latest'))")
+            RUN_ID=$(python3 -c "import json; d=json.load(open('public/data/gfs_east_asia.json')); m=d['meta']; print(f\"{m.get('run_id','latest')}_{len(d['steps'])}steps\")")
             git add public/data/gfs_east_asia.json public/data/east_asia_geo.json
             git commit -m "chore(data): update GFS initial field to ${RUN_ID}"
             git push

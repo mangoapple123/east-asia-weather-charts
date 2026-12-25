@@ -796,4 +796,5 @@ def fetch_latest_if_needed(force: bool = False):
 
 
 if __name__ == "__main__":
-    fetch_latest_if_needed(force=True)
+    import sys
+    fetch_latest_if_needed(force="--force" in sys.argv)
