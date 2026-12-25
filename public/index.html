@@ -1,0 +1,2738 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>東亞綜觀天氣圖系統 | East Asia Synoptic Weather Charts</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230284c7'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='white'/%3E%3C/svg%3E" />
+    <meta name="description" content="中央氣象署 ASAS 標準底圖｜NOAA GFS 0.5° 地面至 300 hPa 五層互動綜觀天氣圖（含低壓中心與冷暖滯留鋒面）" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="東亞天氣圖" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <style>
+    :root {
+      --background: #0f172a;
+      --card: #162033;
+      --border: rgba(148, 163, 184, 0.22);
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: rgba(148, 163, 184, 0.14);
+    }
+    button { cursor: pointer; font: inherit; color: inherit; background: transparent; border: none; }
+    h1 { margin: 0; }
+    .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    .hidden { display: none !important; }
+    .block { display: block; }
+    .inline-block { display: inline-block; }
+    .flex { display: flex; }
+    .grid { display: grid; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .flex-1 { flex: 1 1 0%; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .items-end { align-items: flex-end; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .top-3 { top: 0.75rem; }
+    .bottom-3 { bottom: 0.75rem; }
+    .left-3 { left: 0.75rem; }
+    .right-3 { right: 0.75rem; }
+    .z-10 { z-index: 10; }
+    .z-20 { z-index: 20; }
+    .z-30 { z-index: 30; }
+    .min-w-0 { min-width: 0; }
+    .min-h-0 { min-height: 0; }
+    .min-w-\[200px\] { min-width: 200px; }
+    .w-2 { width: 0.5rem; }
+    .w-8 { width: 2rem; }
+    .w-full { width: 100%; }
+    .w-\[210px\] { width: 210px; }
+    .w-\[285px\] { width: 285px; }
+    .w-\[290px\] { width: 290px; }
+    .max-w-full { max-width: 100%; }
+    .max-w-\[430px\] { max-width: 430px; }
+    .max-w-\[calc\(100\%-24px\)\] { max-width: calc(100% - 24px); }
+    .h-1 { height: 0.25rem; }
+    .h-2 { height: 0.5rem; }
+    .h-8 { height: 2rem; }
+    .h-full { height: 100%; }
+    .h-\[11px\] { height: 11px; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
+    .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; }
+    .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+    .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+    .p-1\.5 { padding: 0.375rem; }
+    .p-3 { padding: 0.75rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .pb-2 { padding-bottom: 0.5rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-1\.5 { margin-bottom: 0.375rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .border { border-width: 1px; border-style: solid; border-color: var(--border); }
+    .border-b { border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: var(--border); }
+    .border-t { border-top-width: 1px; border-top-style: solid; border-top-color: var(--border); }
+    .border-l { border-left-width: 1px; border-left-style: solid; border-left-color: var(--border); }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-full { border-radius: 9999px; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-\[10px\] { font-size: 10px; line-height: 1.2; }
+    .text-\[11px\] { font-size: 11px; line-height: 1.3; }
+    .text-left { text-align: left; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .leading-tight { line-height: 1.2; }
+    .leading-snug { line-height: 1.375; }
+    .leading-relaxed { line-height: 1.6; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .overflow-y-auto { overflow-y: auto; }
+    .opacity-40 { opacity: 0.4; }
+    .opacity-75 { opacity: 0.75; }
+    .pointer-events-none { pointer-events: none; }
+    .pointer-events-auto { pointer-events: auto; }
+    .cursor-pointer { cursor: pointer; }
+    .shadow-sm { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28); }
+    .shadow-md { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+    .shadow-lg { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); }
+    .transition-all { transition: all 0.15s ease; }
+    @media (min-width: 640px) {
+      .sm\:w-\[240px\] { width: 240px; }
+      .sm\:w-\[300px\] { width: 300px; }
+      .sm\:w-\[325px\] { width: 325px; }
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      background: var(--background, #0f172a);
+      color: var(--foreground, #f1f5f9);
+    }
+    .panel-surface {
+      background: var(--card, #1e293b);
+      border-color: var(--border, rgba(148,163,184,0.2));
+    }
+    .subtle-text {
+      color: var(--muted-foreground, #94a3b8);
+    }
+    .level-btn {
+      transition: all 0.16s ease;
+      border: 1px solid transparent;
+    }
+    .level-btn:hover {
+      background: var(--secondary, rgba(148,163,184,0.14));
+    }
+    .level-btn.active {
+      background: var(--primary, #2563eb);
+      color: var(--primary-foreground, #ffffff);
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.28);
+    }
+    .chip-btn {
+      transition: all 0.14s ease;
+      border: 1px solid var(--border, rgba(148,163,184,0.22));
+      background: transparent;
+      color: var(--foreground, #e2e8f0);
+    }
+    .chip-btn:hover {
+      background: var(--secondary, rgba(148,163,184,0.14));
+    }
+    .chip-btn.active {
+      background: var(--primary, #2563eb);
+      border-color: var(--primary, #2563eb);
+      color: var(--primary-foreground, #ffffff);
+    }
+    .map-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      cursor: crosshair;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #mapCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .floating-glass {
+      background: color-mix(in srgb, var(--card, #1e293b) 88%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border, rgba(148,163,184,0.22));
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+    input[type="range"] {
+      accent-color: var(--primary, #2563eb);
+    }
+    .kbd-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border, rgba(148,163,184,0.28));
+      opacity: 0.78;
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="app-shell">
+    <!-- TOP HEADER BAR -->
+    <header class="panel-surface border-b px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-20">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 1 0 10 10" />
+            <path d="M12 6a6 6 0 1 0 6 6" />
+            <circle cx="12" cy="12" r="2" />
+            <path d="M22 2 14 10" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm font-semibold tracking-tight truncate">東亞綜觀天氣圖系統</h1>
+            <span id="modelBadge" class="text-xs px-1.5 py-0.5 rounded font-mono" style="background: rgba(14,165,233,0.14); color: #38bdf8;">GFS 0.5°</span>
+            <span id="liveStatusPill" class="hidden text-[11px] px-1.5 py-0.5 rounded font-mono" style="background: rgba(16,185,129,0.15); color: #34d399;">自動追蹤最新初始場</span>
+          </div>
+          <div id="initInfo" class="text-xs subtle-text truncate font-mono">載入氣象資料中…</div>
+        </div>
+      </div>
+
+      <!-- 5-LEVEL SWITCHER -->
+      <nav id="levelTabs" class="flex items-center gap-1 overflow-x-auto scrollbar-thin py-0.5" aria-label="等壓面切換">
+        <button data-level="sfc" class="level-btn active px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5">
+          <span>地面 SFC</span>
+        </button>
+        <button data-level="850" class="level-btn px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5">
+          <span>850 hPa</span>
+        </button>
+        <button data-level="700" class="level-btn px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5">
+          <span>700 hPa</span>
+        </button>
+        <button data-level="500" class="level-btn px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5">
+          <span>500 hPa</span>
+        </button>
+        <button data-level="300" class="level-btn px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5">
+          <span>300 hPa</span>
+        </button>
+      </nav>
+
+      <!-- RIGHT ACTIONS -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnRefreshData" class="hidden chip-btn px-2 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1" title="立即檢查 NOAA NOMADS 是否有更新的 GFS 初始場">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span id="refreshLabel">更新初始場</span>
+        </button>
+        <button id="btnExportPng" class="chip-btn px-2 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1" title="匯出高解析天氣圖 PNG">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>匯出 PNG</span>
+        </button>
+        <button id="btnTogglePanel" class="chip-btn px-2 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap" title="展開或收合圖層面板">
+          圖層
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT: CANVAS + FLOATING CONTROLS -->
+    <div class="flex flex-1 min-h-0 relative overflow-hidden">
+      <!-- MAP STAGE (Fixed Configured East Asia Domain: 5°N–55°N, 95°E–160°E) -->
+      <main id="mapStage" class="map-stage">
+        <canvas id="mapCanvas"></canvas>
+
+        <!-- TOP-LEFT OVERLAY STACK (TITLE + VERTICAL SOUNDING CARD) -->
+        <div class="absolute top-3 left-3 flex flex-col gap-2 z-20 pointer-events-none max-w-[calc(100%-24px)]">
+          <div class="floating-glass rounded-xl px-3 py-2 max-w-[430px] shadow-sm">
+            <div id="chartTitle" class="text-xs font-semibold tracking-tight">地面綜觀天氣圖 (Surface Analysis)</div>
+            <div id="chartSubtitle" class="text-xs subtle-text mt-0.5 leading-snug">MSLP 等壓線 · 高低壓中心 (H/L) · 鋒面系統 · 10m 風標 · 降水</div>
+            <div id="validTimeBadge" class="text-xs font-mono mt-1 font-medium" style="color: var(--primary, #38bdf8);">Valid: --</div>
+          </div>
+
+          <!-- CLICKED VERTICAL COLUMN INSPECTOR POPUP -->
+          <div id="soundingCard" class="hidden floating-glass rounded-xl p-3 w-[290px] sm:w-[325px] shadow-lg text-xs pointer-events-auto">
+            <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b" style="border-color: var(--border, rgba(148,163,184,0.22));">
+              <div class="min-w-0">
+                <div class="font-semibold flex items-center gap-1.5">
+                  <span class="inline-block w-2 h-2 rounded-full shrink-0" style="background: #ef4444;"></span>
+                  <span id="soundingTitle" class="truncate">單點垂直大氣剖面</span>
+                </div>
+                <div id="soundingCoord" class="font-mono subtle-text mt-0.5 truncate">--</div>
+              </div>
+              <button id="btnCloseSounding" class="chip-btn px-2 py-0.5 rounded text-xs whitespace-nowrap shrink-0">關閉</button>
+            </div>
+            <div id="soundingBody" class="space-y-1.5 font-mono"></div>
+          </div>
+        </div>
+
+        <!-- LIVE UPDATE TOAST -->
+        <div id="updateToast" class="hidden floating-glass rounded-xl px-3 py-1.5 text-xs font-medium absolute top-3 right-3 z-30 shadow-md" style="color: #34d399;"></div>
+
+        <!-- BOTTOM COLORBAR, SYNOPTIC LEGEND & HOVER READOUT -->
+        <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-end justify-between gap-2 pointer-events-none z-10">
+          <div class="flex flex-wrap items-end gap-2 max-w-full">
+            <!-- Colorbar -->
+            <div id="colorbarCard" class="floating-glass rounded-xl px-3 py-2 pointer-events-auto shadow-sm max-w-full">
+              <div class="flex items-center justify-between gap-3 mb-1">
+                <span id="colorbarLabel" class="text-xs font-medium">降水率 (mm/hr)</span>
+                <span id="colorbarUnit" class="text-xs subtle-text font-mono">mm/hr</span>
+              </div>
+              <canvas id="colorbarCanvas" width="240" height="12" class="rounded block w-[210px] sm:w-[240px] h-[11px]"></canvas>
+              <div id="colorbarTicks" class="flex justify-between text-[11px] font-mono subtle-text mt-0.5"></div>
+            </div>
+
+            <!-- Synoptic Systems Legend (H/L & Fronts) -->
+            <div id="frontLegend" class="floating-glass rounded-xl px-2.5 py-2 pointer-events-auto shadow-sm text-[11px] flex items-center gap-2.5 flex-wrap">
+              <span class="font-semibold"><span style="color:#3b82f6;">H</span> 高壓</span>
+              <span class="font-semibold"><span style="color:#ef4444;">L</span> 低壓</span>
+              <span class="flex items-center gap-1"><span style="color:#38bdf8;font-size:10px;">▲</span>冷鋒</span>
+              <span class="flex items-center gap-1"><span style="color:#f87171;font-size:10px;">●</span>暖鋒</span>
+              <span class="flex items-center gap-1"><span style="color:#38bdf8;font-size:10px;">▲</span><span style="color:#f87171;font-size:10px;">●</span>滯留鋒</span>
+            </div>
+          </div>
+
+          <!-- Hover Cursor Probe -->
+          <div id="cursorReadout" class="floating-glass rounded-xl px-3 py-2 text-xs font-mono shadow-sm pointer-events-auto">
+            <span class="subtle-text">移動滑鼠查看格點數值 · 點擊地圖查看</span>
+            <span class="font-semibold"> 5 層垂直剖面</span>
+          </div>
+        </div>
+      </main>
+
+      <!-- RIGHT SIDEBAR: LAYER CONTROLS & SYNOPTIC GUIDE -->
+      <aside id="sidePanel" class="panel-surface border-l w-[285px] sm:w-[300px] shrink-0 overflow-y-auto scrollbar-thin p-3 space-y-4 z-20 transition-all">
+        <!-- Shading Selector -->
+        <section>
+          <div class="text-xs font-semibold uppercase tracking-wider subtle-text mb-2">色階填充圖層 (Shading)</div>
+          <div id="shadingOptions" class="grid grid-cols-2 gap-1.5"></div>
+        </section>
+
+        <!-- Contour & Overlay Toggles -->
+        <section>
+          <div class="text-xs font-semibold uppercase tracking-wider subtle-text mb-2">等值線與向量圖層 (Overlays)</div>
+          <div id="layerToggles" class="space-y-1.5"></div>
+        </section>
+
+        <!-- Map Display Settings -->
+        <section class="pt-3 border-t" style="border-color: var(--border, rgba(148,163,184,0.2));">
+          <div class="text-xs font-semibold uppercase tracking-wider subtle-text mb-2">底圖與顯示設定</div>
+          <div class="space-y-2 text-xs">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>經緯網格 (Graticule)</span>
+              <input id="chkGrid" type="checkbox" checked class="rounded" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>主要城市標註 (Cities)</span>
+              <input id="chkCities" type="checkbox" checked class="rounded" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>平滑等值線 (Contour Smoothing)</span>
+              <input id="chkSmooth" type="checkbox" checked class="rounded" />
+            </label>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span>色階透明度</span>
+                <span id="opacityVal" class="font-mono subtle-text">78%</span>
+              </div>
+              <input id="rangeOpacity" type="range" min="20" max="100" value="78" class="w-full" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span>風標密度</span>
+                <span id="barbDensityVal" class="font-mono subtle-text">標準</span>
+              </div>
+              <input id="rangeBarbDensity" type="range" min="1" max="3" step="1" value="2" class="w-full" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Synoptic Reading Guide -->
+        <section class="pt-3 border-t" style="border-color: var(--border, rgba(148,163,184,0.2));">
+          <div class="text-xs font-semibold uppercase tracking-wider subtle-text mb-1.5">本層綜觀判讀重點</div>
+          <div id="synopticNote" class="text-xs subtle-text leading-relaxed"></div>
+        </section>
+
+        <!-- Keyboard Hints -->
+        <section class="pt-3 border-t text-xs subtle-text space-y-1" style="border-color: var(--border, rgba(148,163,184,0.2));">
+          <div class="flex items-center justify-between">
+            <span>切換等壓面</span>
+            <span><span class="kbd-tag">1</span>–<span class="kbd-tag">5</span></span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span>切換預報時次</span>
+            <span><span class="kbd-tag">←</span> <span class="kbd-tag">→</span></span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span>播放 / 暫停動畫</span>
+            <span class="kbd-tag">Space</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span>垂直剖面診斷</span>
+            <span>點擊地圖任意點</span>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- BOTTOM TIME SCRUBBER DOCK -->
+    <footer class="panel-surface border-t px-3 py-2 flex flex-wrap items-center gap-3 shrink-0 z-20">
+      <div class="flex items-center gap-1.5">
+        <button id="btnPlay" class="chip-btn px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1" title="播放/暫停預報動畫 (Space)">
+          <span id="playIcon">▶</span>
+          <span id="playText">播放</span>
+        </button>
+        <button id="btnPrev" class="chip-btn px-2 py-1 rounded-lg text-xs font-mono" title="上一時次">◀</button>
+        <button id="btnNext" class="chip-btn px-2 py-1 rounded-lg text-xs font-mono" title="下一時次">▶</button>
+      </div>
+
+      <div id="timeButtons" class="flex items-center gap-1 overflow-x-auto scrollbar-thin flex-1 min-w-[200px]"></div>
+
+      <div id="footerTimeReadout" class="text-xs font-mono subtle-text whitespace-nowrap"></div>
+    </footer>
+  </div>
+
+  <!-- EMBEDDED DATA HOOKS (filled by build_viewer.py or fetched dynamically) -->
+  <script>
+    window.__EMBEDDED_GEO__ = /*__GEO_DATA__*/null;
+    window.__EMBEDDED_GFS__ = /*__GFS_DATA__*/null;
+  </script>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // =========================================================================
+    // 1. LAMBERT CONFORMAL CONIC PROJECTION (CWA ASAS Standard: phi1=20N, phi2=50N, lon0=123E)
+    // =========================================================================
+    const DEG = Math.PI / 180;
+    const RAD = 180 / Math.PI;
+    const LCC = (() => {
+      const phi1 = 20 * DEG;
+      const phi2 = 50 * DEG;
+      const phi0 = 30 * DEG;
+      const lon0 = 123 * DEG;
+
+      const t1 = Math.tan(Math.PI / 4 + phi1 / 2);
+      const t2 = Math.tan(Math.PI / 4 + phi2 / 2);
+      const t0 = Math.tan(Math.PI / 4 + phi0 / 2);
+
+      const n = Math.log(Math.cos(phi1) / Math.cos(phi2)) / Math.log(t2 / t1);
+      const F = (Math.cos(phi1) * Math.pow(t1, n)) / n;
+      const rho0 = F / Math.pow(t0, n);
+
+      function project(lonDeg, latDeg) {
+        const lat = Math.max(-60, Math.min(85, latDeg)) * DEG;
+        const lon = lonDeg * DEG;
+        const rho = F / Math.pow(Math.tan(Math.PI / 4 + lat / 2), n);
+        const theta = n * (lon - lon0);
+        return [rho * Math.sin(theta), rho0 - rho * Math.cos(theta)];
+      }
+
+      function unproject(x, y) {
+        const dy = rho0 - y;
+        const rho = Math.sign(n) * Math.hypot(x, dy);
+        if (rho === 0) return [lon0 * RAD, Math.sign(n) * 90];
+        const theta = Math.atan2(x, dy);
+        const lon = (lon0 + theta / n) * RAD;
+        const lat = (2 * Math.atan(Math.pow(F / rho, 1 / n)) - Math.PI / 2) * RAD;
+        return [lon, lat];
+      }
+
+      function convergence(lonDeg) {
+        return n * (lonDeg * DEG - lon0);
+      }
+
+      return { project, unproject, convergence };
+    })();
+
+    // =========================================================================
+    // 2. COLOR SCALES (Meteorological Standard Palettes)
+    // =========================================================================
+    function makeRamp(stops) {
+      // stops: [[val, r, g, b, a], ...]
+      return function sample(v) {
+        if (v < stops[0][0]) return null;
+        const last = stops[stops.length - 1];
+        if (v >= last[0]) return [last[1], last[2], last[3], last[4]];
+        for (let i = 0; i < stops.length - 1; i++) {
+          const s0 = stops[i], s1 = stops[i + 1];
+          if (v >= s0[0] && v <= s1[0]) {
+            const t = (v - s0[0]) / (s1[0] - s0[0] || 1);
+            return [
+              (s0[1] + (s1[1] - s0[1]) * t) | 0,
+              (s0[2] + (s1[2] - s0[2]) * t) | 0,
+              (s0[3] + (s1[3] - s0[3]) * t) | 0,
+              (s0[4] + (s1[4] - s0[4]) * t) | 0,
+            ];
+          }
+        }
+        return null;
+      };
+    }
+
+    const COLORMAPS = {
+      precip: {
+        label: "降水率 (Precipitation Rate)",
+        unit: "mm/hr",
+        ticks: ["0.2", "1", "3", "7", "15", "30+"],
+        min: 0.15, max: 35,
+        fn: makeRamp([
+          [0.15, 165, 243, 252, 0],
+          [0.3,  125, 211, 252, 165],
+          [1.0,  56,  189, 248, 200],
+          [2.5,  34,  197, 94,  220],
+          [5.0,  234, 179, 8,   235],
+          [10.0, 249, 115, 22,  245],
+          [20.0, 239, 68,  68,  250],
+          [35.0, 192, 38,  211, 255],
+        ]),
+      },
+      temp_sfc: {
+        label: "2m 地面氣溫 (2m Temp)",
+        unit: "°C",
+        ticks: ["-20", "-10", "0", "10", "20", "30"],
+        min: -25, max: 35,
+        fn: makeRamp([
+          [-25, 49,  46,  129, 220],
+          [-15, 59,  130, 246, 215],
+          [-5,  56,  189, 248, 205],
+          [0,   165, 243, 252, 195],
+          [8,   134, 239, 172, 195],
+          [16,  253, 224, 71,  205],
+          [24,  251, 146, 60,  220],
+          [32,  220, 38,  38,  235],
+        ]),
+      },
+      temp_850: {
+        label: "850 hPa 溫度",
+        unit: "°C",
+        ticks: ["-24", "-12", "0", "6", "12", "20"],
+        min: -28, max: 24,
+        fn: makeRamp([
+          [-28, 30,  58,  138, 220],
+          [-16, 37,  99,  235, 215],
+          [-6,  56,  189, 248, 205],
+          [0,   186, 230, 253, 195],
+          [6,   110, 231, 183, 195],
+          [12,  250, 204, 21,  210],
+          [18,  249, 115, 22,  225],
+          [24,  220, 38,  38,  235],
+        ]),
+      },
+      temp_700: {
+        label: "700 hPa 溫度",
+        unit: "°C",
+        ticks: ["-30", "-20", "-10", "0", "10", "16"],
+        min: -34, max: 18,
+        fn: makeRamp([
+          [-34, 30,  58,  138, 220],
+          [-20, 59,  130, 246, 210],
+          [-10, 56,  189, 248, 200],
+          [0,   134, 239, 172, 200],
+          [8,   250, 204, 21,  215],
+          [16,  239, 68,  68,  230],
+        ]),
+      },
+      temp_500: {
+        label: "500 hPa 溫度",
+        unit: "°C",
+        ticks: ["-44", "-32", "-20", "-12", "-6", "0"],
+        min: -46, max: 0,
+        fn: makeRamp([
+          [-46, 49,  46,  129, 225],
+          [-36, 37,  99,  235, 215],
+          [-24, 56,  189, 248, 205],
+          [-14, 110, 231, 183, 200],
+          [-6,  253, 224, 71,  210],
+          [0,   249, 115, 22,  225],
+        ]),
+      },
+      temp_300: {
+        label: "300 hPa 溫度",
+        unit: "°C",
+        ticks: ["-58", "-50", "-42", "-34", "-26"],
+        min: -60, max: -24,
+        fn: makeRamp([
+          [-60, 49,  46,  129, 225],
+          [-50, 37,  99,  235, 215],
+          [-42, 56,  189, 248, 205],
+          [-34, 110, 231, 183, 205],
+          [-24, 250, 204, 21,  220],
+        ]),
+      },
+      rh: {
+        label: "相對濕度 (Relative Humidity)",
+        unit: "%",
+        ticks: ["60", "70", "80", "90", "95", "100"],
+        min: 55, max: 100,
+        fn: makeRamp([
+          [55,  167, 243, 208, 0],
+          [65,  110, 231, 183, 120],
+          [75,  52,  211, 153, 175],
+          [85,  16,  185, 129, 210],
+          [92,  5,   150, 105, 235],
+          [100, 6,   95,  70,  250],
+        ]),
+      },
+      thetae: {
+        label: "850 hPa 相當位溫 (θe)",
+        unit: "K",
+        ticks: ["270", "290", "310", "325", "340", "355"],
+        min: 265, max: 360,
+        fn: makeRamp([
+          [265, 30,  64,  175, 225],
+          [285, 56,  189, 248, 210],
+          [305, 134, 239, 172, 200],
+          [320, 253, 224, 71,  210],
+          [335, 249, 115, 22,  225],
+          [348, 220, 38,  38,  238],
+          [360, 162, 28,  175, 248],
+        ]),
+      },
+      wind_sfc: {
+        label: "10m 地面風速",
+        unit: "kt",
+        ticks: ["15", "22", "30", "40", "50", "64+"],
+        min: 14, max: 65,
+        fn: makeRamp([
+          [14, 125, 211, 252, 0],
+          [18, 56,  189, 248, 150],
+          [25, 34,  197, 94,  190],
+          [34, 250, 204, 21,  215],
+          [48, 249, 115, 22,  235],
+          [64, 220, 38,  38,  250],
+        ]),
+      },
+      wind_llj: {
+        label: "850 hPa 低層風速 (LLJ)",
+        unit: "kt",
+        ticks: ["20", "30", "40", "50", "65+"],
+        min: 18, max: 70,
+        fn: makeRamp([
+          [18, 147, 197, 253, 0],
+          [24, 56,  189, 248, 160],
+          [32, 34,  197, 94,  195],
+          [42, 250, 204, 21,  220],
+          [55, 249, 115, 22,  240],
+          [70, 220, 38,  38,  250],
+        ]),
+      },
+      omega: {
+        label: "700 hPa 垂直速度 (ω, 負值=上升)",
+        unit: "Pa/s",
+        ticks: ["-1.5", "-0.8", "-0.3", "0", "+0.5", "+1.2"],
+        min: -1.6, max: 1.2,
+        fn: makeRamp([
+          [-1.6, 153, 27,  27,  245],
+          [-0.9, 239, 68,  68,  225],
+          [-0.4, 251, 146, 60,  195],
+          [-0.15,253, 224, 71,  125],
+          [-0.05,253, 224, 71,  0],
+          [0.15, 147, 197, 253, 0],
+          [0.4,  96,  165, 250, 140],
+          [1.2,  37,  99,  235, 210],
+        ]),
+      },
+      vort: {
+        label: "500 hPa 相對渦度 (正渦度區)",
+        unit: "10⁻⁵ s⁻¹",
+        ticks: ["2", "5", "8", "12", "18", "25+"],
+        min: 1.5, max: 26,
+        fn: makeRamp([
+          [1.5,  254, 240, 138, 0],
+          [3.5,  253, 224, 71,  145],
+          [7.0,  251, 146, 60,  195],
+          [12.0, 239, 68,  68,  225],
+          [18.0, 185, 28,  28,  240],
+          [26.0, 126, 34,  206, 250],
+        ]),
+      },
+      avort: {
+        label: "500 hPa 絕對渦度 (Absolute Vorticity)",
+        unit: "10⁻⁵ s⁻¹",
+        ticks: ["10", "14", "18", "22", "28", "34+"],
+        min: 9, max: 35,
+        fn: makeRamp([
+          [9,  254, 240, 138, 0],
+          [12, 253, 224, 71,  145],
+          [16, 251, 146, 60,  195],
+          [22, 239, 68,  68,  225],
+          [28, 185, 28,  28,  240],
+          [35, 126, 34,  206, 250],
+        ]),
+      },
+      jet: {
+        label: "300 hPa 高空噴流 (Jet Stream)",
+        unit: "kt",
+        ticks: ["50", "70", "90", "110", "130", "160+"],
+        min: 45, max: 165,
+        fn: makeRamp([
+          [45,  186, 230, 253, 0],
+          [55,  56,  189, 248, 165],
+          [75,  37,  99,  235, 200],
+          [95,  99,  102, 241, 220],
+          [115, 192, 38,  211, 235],
+          [135, 225, 29,  72,  245],
+          [165, 251, 191, 36,  255],
+        ]),
+      },
+      div300: {
+        label: "300 hPa 高空輻散場 (正值=輻散抽吸)",
+        unit: "10⁻⁵ s⁻¹",
+        ticks: ["-4", "-2", "0", "+1.5", "+3", "+5+"],
+        min: -4.5, max: 5.5,
+        fn: makeRamp([
+          [-4.5, 30,  64,  175, 225],
+          [-2.0, 56,  189, 248, 180],
+          [-0.6, 186, 230, 253, 0],
+          [0.6,  254, 215, 170, 0],
+          [1.8,  251, 146, 60,  185],
+          [3.5,  239, 68,  68,  230],
+          [5.5,  159, 18,  57,  248],
+        ]),
+      },
+    };
+
+    // =========================================================================
+    // 3. LEVEL CONFIGURATIONS (Classic Synoptic Forecast Suite)
+    // =========================================================================
+    const LEVEL_CONFIGS = {
+      sfc: {
+        id: "sfc",
+        name: "地面綜觀天氣圖 (Surface)",
+        subtitle: "MSLP 等壓線 · 高低壓中心 (H/L) · 鋒面系統 (冷/暖/滯留鋒) · 10m 風標",
+        windFields: ["u10", "v10"],
+        defaultShading: "precip",
+        shadings: [
+          { id: "precip", label: "降水率", field: "precip", cmap: "precip" },
+          { id: "t2m", label: "2m 氣溫", field: "t2m", cmap: "temp_sfc" },
+          { id: "wspd", label: "10m 風速", field: "wspd_sfc", cmap: "wind_sfc" },
+          { id: "none", label: "關閉色階", field: null, cmap: null },
+        ],
+        overlays: [
+          { id: "mslp", label: "海平面等壓線 MSLP (4 hPa)", default: true },
+          { id: "centers", label: "高低壓中心標記 (H / L)", default: true },
+          { id: "fronts", label: "鋒面系統 (冷鋒/暖鋒/滯留鋒)", default: true },
+          { id: "barbs", label: "10m 地面風標 (kt)", default: true },
+          { id: "thk", label: "500–1000 hPa 厚度線 (5400線)", default: false },
+        ],
+        note: "自動標示大陸高壓 (H)、溫帶氣旋低壓中心 (L) 與基於 850 hPa θe 熱力鋒面參數 (TFP) 辨識的冷鋒（藍尖齒指向暖空氣）、暖鋒（紅半圓指向冷空氣）及滯留鋒。500–1000 hPa 5400 gpm 線可輔助判斷冬季雨雪分界。",
+      },
+      "850": {
+        id: "850",
+        name: "850 hPa 高空天氣圖 (~1.5 km)",
+        subtitle: "等高線 (30 gpm) · 等溫線 (3°C / 0°C高亮) · RH/θe · 低層風標",
+        windFields: ["u850", "v850"],
+        defaultShading: "rh",
+        shadings: [
+          { id: "rh", label: "相對濕度 RH", field: "rh850", cmap: "rh" },
+          { id: "thetae", label: "相當位溫 θe", field: "te850", cmap: "thetae" },
+          { id: "temp", label: "850 溫度", field: "t850", cmap: "temp_850" },
+          { id: "llj", label: "低層噴流風速", field: "wspd_850", cmap: "wind_llj" },
+          { id: "none", label: "關閉色階", field: null, cmap: null },
+        ],
+        overlays: [
+          { id: "hgt", label: "等高線 HGT (30 gpm)", default: true },
+          { id: "temp", label: "等溫線 TMP (3°C · 0°C加粗)", default: true },
+          { id: "fronts", label: "疊加地面鋒面系統", default: false },
+          { id: "barbs", label: "850 hPa 風標 (kt)", default: true },
+        ],
+        note: "850 hPa 位於邊界層頂部，免受地形摩擦干擾，最能反映冷暖氣團性質與鋒面位置。台灣冬季常關注 0°C 等溫線南壓程度（判斷高山降雪與寒流強度）；暖季則關注 θe 高能舌與低層噴流 (LLJ) 水氣輸送。",
+      },
+      "700": {
+        id: "700",
+        name: "700 hPa 高空天氣圖 (~3.0 km)",
+        subtitle: "等高線 (30 gpm) · 中低層水氣 (RH ≥ 70%) · 垂直速度 ω · 風標",
+        windFields: ["u700", "v700"],
+        defaultShading: "rh",
+        shadings: [
+          { id: "rh", label: "相對濕度 RH", field: "rh700", cmap: "rh" },
+          { id: "omega", label: "垂直速度 ω", field: "w700", cmap: "omega" },
+          { id: "temp", label: "700 溫度", field: "t700", cmap: "temp_700" },
+          { id: "none", label: "關閉色階", field: null, cmap: null },
+        ],
+        overlays: [
+          { id: "hgt", label: "等高線 HGT (30 gpm)", default: true },
+          { id: "omega_up", label: "垂直上升運動線 (ω < -0.2)", default: true },
+          { id: "temp", label: "等溫線 TMP (3°C)", default: false },
+          { id: "barbs", label: "700 hPa 風標 (kt)", default: true },
+        ],
+        note: "700 hPa 代表中低層水氣與垂直運動核心層。當 RH ≥ 70%–85% 潮濕區與負垂直速度 (ω < -0.2 Pa/s，代表強烈舉升) 重疊時，通常對應顯著雲雨帶與鋒面降水區。",
+      },
+      "500": {
+        id: "500",
+        name: "500 hPa 高空天氣圖 (~5.5 km)",
+        subtitle: "等高線 (60 gpm · 5880副高線) · 正渦度平流 · 等溫線 · 風標",
+        windFields: ["u500", "v500"],
+        defaultShading: "vort",
+        shadings: [
+          { id: "vort", label: "相對渦度 ζ", field: "vort500", cmap: "vort" },
+          { id: "avort", label: "絕對渦度", field: "avort500", cmap: "avort" },
+          { id: "temp", label: "500 溫度", field: "t500", cmap: "temp_500" },
+          { id: "none", label: "關閉色階", field: null, cmap: null },
+        ],
+        overlays: [
+          { id: "hgt", label: "等高線 HGT (60 gpm · 5880加粗)", default: true },
+          { id: "temp", label: "等溫線 TMP (4°C 虛線)", default: true },
+          { id: "barbs", label: "500 hPa 風標 (kt)", default: true },
+        ],
+        note: "500 hPa 是綜觀天氣系統的導引氣流層。5880 gpm (紅橘粗線) 為太平洋副熱帶高壓特徵線；中高緯度深槽前的正渦度平流 (PVA) 與冷槽配置，主導地面鋒面與溫帶氣旋的發展。",
+      },
+      "300": {
+        id: "300",
+        name: "300 hPa 高空天氣圖 (~9.2 km)",
+        subtitle: "等高線 (120 gpm) · 高空噴流 Jet Stream (kt) · 高空輻散場 · 風標",
+        windFields: ["u300", "v300"],
+        defaultShading: "jet",
+        shadings: [
+          { id: "jet", label: "高空噴流 Jet", field: "wspd_300", cmap: "jet" },
+          { id: "div", label: "高空輻散場", field: "div300", cmap: "div300" },
+          { id: "temp", label: "300 溫度", field: "t300", cmap: "temp_300" },
+          { id: "none", label: "關閉色階", field: null, cmap: null },
+        ],
+        overlays: [
+          { id: "hgt", label: "等高線 HGT (120 gpm)", default: true },
+          { id: "div_pos", label: "高空正輻散區 (> +1.5)", default: true },
+          { id: "barbs", label: "300 hPa 風標 (kt)", default: true },
+        ],
+        note: "300 hPa 顯示副熱帶與極鋒高空噴流核心 (Jet Streak, 常達 80–150+ kt)。噴流入口區右側與出口區左側伴隨顯著高空輻散抽吸，有利於地面低壓加深與強對流發展。",
+      },
+    };
+
+    // =========================================================================
+    // 4. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      geo: null,
+      gfs: null,
+      decodedCache: new Map(), // key: `${stepIdx}:${fieldName}` -> Float32Array
+      level: "sfc",
+      stepIdx: 0,
+      shadingByLevel: { sfc: "precip", "850": "rh", "700": "rh", "500": "vort", "300": "jet" },
+      overlaysByLevel: {},
+      mapStyle: "light", // Always use light paper basemap
+      showGrid: true,
+      showCities: true,
+      smoothContours: true,
+      shadingOpacity: 0.78,
+      barbDensity: 2, // 1=sparse, 2=std, 3=dense
+      playing: false,
+      playTimer: null,
+      pinnedPoint: null, // { lon, lat }
+      lastHover: null,   // { lon, lat }
+      // Camera in LCC projected coordinates
+      cam: { cx: 0, cy: 0, scale: 1 },
+      baseCam: null,
+      dragging: false,
+      dragMoved: false,
+      dragStart: { x: 0, y: 0, cx: 0, cy: 0 },
+    };
+
+    // Init default overlays
+    for (const [lv, cfg] of Object.entries(LEVEL_CONFIGS)) {
+      state.overlaysByLevel[lv] = {};
+      for (const ov of cfg.overlays) {
+        state.overlaysByLevel[lv][ov.id] = ov.default;
+      }
+    }
+
+    function effectiveMapDark() {
+      return false;
+    }
+
+    // =========================================================================
+    // 5. GZIP + DELTA (Int16 / Uint8) FIELD DECODER (CSP-safe, no Blob/Response)
+    // =========================================================================
+    async function gunzipBase64Bytes(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const ds = new DecompressionStream("gzip");
+      const writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const reader = ds.readable.getReader();
+      const chunks = [];
+      let total = 0;
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        total += value.byteLength;
+      }
+      const out = new Uint8Array(total);
+      let off = 0;
+      for (const c of chunks) {
+        out.set(c, off);
+        off += c.byteLength;
+      }
+      return out;
+    }
+
+    async function getField(stepIdx, name) {
+      if (!name) return null;
+      const key = `${stepIdx}:${name}`;
+      if (state.decodedCache.has(key)) return state.decodedCache.get(key);
+
+      // Derived wind speeds (knots)
+      if (name === "wspd_sfc" || name === "wspd_850" || name === "wspd_300") {
+        const pair = name === "wspd_sfc" ? ["u10", "v10"] : (name === "wspd_850" ? ["u850", "v850"] : ["u300", "v300"]);
+        const [u, v] = await Promise.all([getField(stepIdx, pair[0]), getField(stepIdx, pair[1])]);
+        const out = new Float32Array(u.length);
+        for (let i = 0; i < u.length; i++) out[i] = Math.hypot(u[i], v[i]) * 1.943844;
+        state.decodedCache.set(key, out);
+        return out;
+      }
+
+      const step = state.gfs.steps[stepIdx];
+      const rawField = step.fields[name];
+      if (!rawField) return null;
+
+      let out;
+      if (Array.isArray(rawField)) {
+        // Compact u8 encoding: [vmin, vmax, base64_gzip_u8_deltas]
+        const [vmin, vmax, b64] = rawField;
+        const deltas = await gunzipBase64Bytes(b64);
+        out = new Float32Array(deltas.length);
+        const span = (vmax - vmin) / 255.0;
+        let acc = 0;
+        for (let i = 0; i < deltas.length; i++) {
+          acc = (acc + deltas[i]) & 255;
+          out[i] = vmin + acc * span;
+        }
+      } else {
+        // High-res i16 encoding
+        const [scale, offset] = state.gfs.meta.scales[name];
+        const rawBytes = await gunzipBase64Bytes(rawField);
+        const deltas = new Int16Array(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength >> 1);
+        out = new Float32Array(deltas.length);
+        let acc = 0;
+        for (let i = 0; i < deltas.length; i++) {
+          acc = ((acc + deltas[i]) << 16) >> 16; // signed 16-bit wrap
+          out[i] = acc * scale + offset;
+        }
+      }
+      state.decodedCache.set(key, out);
+      return out;
+    }
+
+    async function ensureStepLoaded(stepIdx) {
+      const cfg = LEVEL_CONFIGS[state.level];
+      const needed = new Set(cfg.windFields);
+      const shId = state.shadingByLevel[state.level];
+      const shObj = cfg.shadings.find(s => s.id === shId);
+      if (shObj && shObj.field) needed.add(shObj.field);
+
+      if (state.level === "sfc") {
+        needed.add("mslp");
+        if (state.overlaysByLevel.sfc.thk) needed.add("thk");
+      } else if (state.level === "850") {
+        needed.add("h850");
+        needed.add("t850");
+      } else if (state.level === "700") {
+        needed.add("h700");
+        needed.add("w700");
+        if (state.overlaysByLevel["700"].temp) needed.add("t700");
+      } else if (state.level === "500") {
+        needed.add("h500");
+        needed.add("t500");
+      } else if (state.level === "300") {
+        needed.add("h300");
+        needed.add("div300");
+      }
+      await Promise.all([...needed].map(f => getField(stepIdx, f)));
+    }
+
+    // Bilinear grid sampler
+    function sampleGrid(arr, lon, lat) {
+      if (!arr) return NaN;
+      const m = state.gfs.meta;
+      const fx = (lon - m.lon0) / m.dlon;
+      const fy = (lat - m.lat0) / m.dlat;
+      if (fx < 0 || fy < 0 || fx >= m.nlon - 1 || fy >= m.nlat - 1) return NaN;
+      const ix = fx | 0;
+      const iy = fy | 0;
+      const tx = fx - ix;
+      const ty = fy - iy;
+      const idx00 = iy * m.nlon + ix;
+      const v00 = arr[idx00];
+      const v10 = arr[idx00 + 1];
+      const v01 = arr[idx00 + m.nlon];
+      const v11 = arr[idx00 + m.nlon + 1];
+      return (v00 * (1 - tx) + v10 * tx) * (1 - ty) + (v01 * (1 - tx) + v11 * tx) * ty;
+    }
+
+    // Light 3x3 box smoothing for cleaner synoptic contours
+    function smoothGrid(arr, passes) {
+      const m = state.gfs.meta;
+      const W = m.nlon, H = m.nlat;
+      let src = arr;
+      for (let p = 0; p < passes; p++) {
+        const dst = new Float32Array(src.length);
+        for (let y = 0; y < H; y++) {
+          const ym = y > 0 ? y - 1 : 0;
+          const yp = y < H - 1 ? y + 1 : H - 1;
+          for (let x = 0; x < W; x++) {
+            const xm = x > 0 ? x - 1 : 0;
+            const xp = x < W - 1 ? x + 1 : W - 1;
+            const c = src[y * W + x];
+            const n = src[ym * W + x];
+            const s = src[yp * W + x];
+            const w = src[y * W + xm];
+            const e = src[y * W + xp];
+            const nw = src[ym * W + xm];
+            const ne = src[ym * W + xp];
+            const sw = src[yp * W + xm];
+            const se = src[yp * W + xp];
+            dst[y * W + x] = (4 * c + 2 * (n + s + w + e) + (nw + ne + sw + se)) / 16;
+          }
+        }
+        src = dst;
+      }
+      return src;
+    }
+
+    // =========================================================================
+    // 6. MARCHING SQUARES CONTOUR ENGINE (with polyline stitching)
+    // =========================================================================
+    function extractContours(arr, levels) {
+      const m = state.gfs.meta;
+      const W = m.nlon, H = m.nlat;
+      const results = [];
+
+      for (const lv of levels) {
+        const segs = [];
+        for (let j = 0; j < H - 1; j++) {
+          const row0 = j * W;
+          const row1 = (j + 1) * W;
+          for (let i = 0; i < W - 1; i++) {
+            const v0 = arr[row0 + i];         // BL (i, j)
+            const v1 = arr[row0 + i + 1];     // BR (i+1, j)
+            const v2 = arr[row1 + i + 1];     // TR (i+1, j+1)
+            const v3 = arr[row1 + i];         // TL (i, j+1)
+
+            const code =
+              (v0 >= lv ? 1 : 0) |
+              (v1 >= lv ? 2 : 0) |
+              (v2 >= lv ? 4 : 0) |
+              (v3 >= lv ? 8 : 0);
+            if (code === 0 || code === 15) continue;
+
+            const interp = (a, b) => {
+              const d = b - a;
+              return Math.abs(d) < 1e-9 ? 0.5 : (lv - a) / d;
+            };
+            const pts = [];
+            // Edge 0: bottom (v0-v1), Edge 1: right (v1-v2), Edge 2: top (v3-v2), Edge 3: left (v0-v3)
+            const e0 = () => [i + interp(v0, v1), j];
+            const e1 = () => [i + 1, j + interp(v1, v2)];
+            const e2 = () => [i + interp(v3, v2), j + 1];
+            const e3 = () => [i, j + interp(v0, v3)];
+
+            switch (code) {
+              case 1: case 14: segs.push([e3(), e0()]); break;
+              case 2: case 13: segs.push([e0(), e1()]); break;
+              case 3: case 12: segs.push([e3(), e1()]); break;
+              case 4: case 11: segs.push([e1(), e2()]); break;
+              case 5: {
+                const avg = 0.25 * (v0 + v1 + v2 + v3);
+                if (avg >= lv) { segs.push([e3(), e2()]); segs.push([e0(), e1()]); }
+                else { segs.push([e3(), e0()]); segs.push([e1(), e2()]); }
+                break;
+              }
+              case 6: case 9: segs.push([e0(), e2()]); break;
+              case 7: case 8: segs.push([e3(), e2()]); break;
+              case 10: {
+                const avg = 0.25 * (v0 + v1 + v2 + v3);
+                if (avg >= lv) { segs.push([e3(), e0()]); segs.push([e1(), e2()]); }
+                else { segs.push([e3(), e2()]); segs.push([e0(), e1()]); }
+                break;
+              }
+            }
+          }
+        }
+        if (segs.length === 0) continue;
+
+        // Stitch connected segments into continuous polylines for crisp labels & dashes
+        const keyOf = p => `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`;
+        const adj = new Map();
+        for (let k = 0; k < segs.length; k++) {
+          const ka = keyOf(segs[k][0]);
+          const kb = keyOf(segs[k][1]);
+          if (!adj.has(ka)) adj.set(ka, []);
+          if (!adj.has(kb)) adj.set(kb, []);
+          adj.get(ka).push(k);
+          adj.get(kb).push(k);
+        }
+
+        const used = new Uint8Array(segs.length);
+        const lines = [];
+        for (let k = 0; k < segs.length; k++) {
+          if (used[k]) continue;
+          used[k] = 1;
+          const chain = [segs[k][0], segs[k][1]];
+
+          // Extend forward
+          while (true) {
+            const tail = chain[chain.length - 1];
+            const list = adj.get(keyOf(tail));
+            let nextIdx = -1;
+            if (list) {
+              for (const idx of list) {
+                if (!used[idx]) { nextIdx = idx; break; }
+              }
+            }
+            if (nextIdx === -1) break;
+            used[nextIdx] = 1;
+            const s = segs[nextIdx];
+            if (keyOf(s[0]) === keyOf(tail)) chain.push(s[1]);
+            else chain.push(s[0]);
+          }
+
+          // Extend backward
+          while (true) {
+            const head = chain[0];
+            const list = adj.get(keyOf(head));
+            let prevIdx = -1;
+            if (list) {
+              for (const idx of list) {
+                if (!used[idx]) { prevIdx = idx; break; }
+              }
+            }
+            if (prevIdx === -1) break;
+            used[prevIdx] = 1;
+            const s = segs[prevIdx];
+            if (keyOf(s[0]) === keyOf(head)) chain.unshift(s[1]);
+            else chain.unshift(s[0]);
+          }
+
+          // Convert grid coords to (lon, lat)
+          const geoLine = chain.map(([gx, gy]) => [m.lon0 + gx * m.dlon, m.lat0 + gy * m.dlat]);
+          lines.push(geoLine);
+        }
+        results.push({ level: lv, lines });
+      }
+      return results;
+    }
+
+    // =========================================================================
+    // 7. CAMERA & COORDINATE TRANSFORMS
+    // =========================================================================
+    const canvas = document.getElementById("mapCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function fitBounds(lonMin, lonMax, latMin, latMax) {
+      const rect = canvas.getBoundingClientRect();
+      const W = Math.max(300, rect.width);
+      const H = Math.max(240, rect.height);
+      const samplePts = [
+        LCC.project(lonMin, latMin), LCC.project(lonMax, latMin),
+        LCC.project(lonMin, latMax), LCC.project(lonMax, latMax),
+        LCC.project((lonMin + lonMax) / 2, latMin),
+        LCC.project((lonMin + lonMax) / 2, latMax),
+      ];
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const [x, y] of samplePts) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      const pad = 0.94;
+      const sx = (W * pad) / (maxX - minX);
+      const sy = (H * pad) / (maxY - minY);
+      const scale = Math.min(sx, sy);
+      return {
+        cx: (minX + maxX) / 2,
+        cy: (minY + maxY) / 2,
+        scale,
+      };
+    }
+
+    function geoToScreen(lon, lat, W, H) {
+      const [px, py] = LCC.project(lon, lat);
+      return [
+        W / 2 + (px - state.cam.cx) * state.cam.scale,
+        H / 2 - (py - state.cam.cy) * state.cam.scale,
+      ];
+    }
+
+    function screenToGeo(sx, sy, W, H) {
+      const px = state.cam.cx + (sx - W / 2) / state.cam.scale;
+      const py = state.cam.cy - (sy - H / 2) / state.cam.scale;
+      return LCC.unproject(px, py);
+    }
+
+    // =========================================================================
+    // 8. WMO WIND BARB RENDERER
+    // =========================================================================
+    function drawWindBarb(ctx, x, y, uMs, vMs, lonDeg, color, size) {
+      const spdKt = Math.hypot(uMs, vMs) * 1.943844;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 1.25;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      if (spdKt < 2.5) {
+        ctx.beginPath();
+        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x, y, 4.4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      // Rotate (u,v) by LCC meridian convergence
+      const theta = LCC.convergence(lonDeg);
+      const cosT = Math.cos(theta), sinT = Math.sin(theta);
+      const uMap = uMs * cosT - vMs * sinT;
+      const vMap = uMs * sinT + vMs * cosT;
+      const mag = Math.hypot(uMap, vMap) || 1;
+
+      // Staff unit vector pointing INTO wind (canvas coords: y down)
+      const sx = -uMap / mag;
+      const sy = vMap / mag;
+      // Northern Hemisphere barb perpendicular vector (points toward low pressure / left of downwind)
+      const bx = -sy;
+      const by = sx;
+
+      const staffLen = size;
+      const barbLen = size * 0.42;
+      const ex = x + sx * staffLen;
+      const ey = y + sy * staffLen;
+
+      // Draw staff
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      // Small station dot
+      ctx.beginPath();
+      ctx.arc(x, y, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Round to nearest 5 kt
+      let rem = Math.round(spdKt / 5) * 5;
+      let pos = staffLen;
+      const step = size * 0.16;
+      const slant = size * 0.10; // slight outward slant for classic WMO barb aesthetics
+
+      // 50-kt pennants (flags)
+      while (rem >= 50) {
+        const p1x = x + sx * pos, p1y = y + sy * pos;
+        const p2x = x + sx * (pos - step * 1.35), p2y = y + sy * (pos - step * 1.35);
+        const tipX = p1x + bx * barbLen + sx * slant * 0.5;
+        const tipY = p1y + by * barbLen + sy * slant * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(p1x, p1y);
+        ctx.lineTo(tipX, tipY);
+        ctx.lineTo(p2x, p2y);
+        ctx.closePath();
+        ctx.fill();
+        pos -= step * 1.6;
+        rem -= 50;
+      }
+
+      // 10-kt full barbs
+      while (rem >= 10) {
+        const p1x = x + sx * pos, p1y = y + sy * pos;
+        const tipX = p1x + bx * barbLen + sx * slant;
+        const tipY = p1y + by * barbLen + sy * slant;
+        ctx.beginPath();
+        ctx.moveTo(p1x, p1y);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+        pos -= step;
+        rem -= 10;
+      }
+
+      // 5-kt half barb (offset slightly inward if it's the only barb)
+      if (rem >= 5) {
+        if (pos === staffLen) pos -= step * 0.9;
+        const p1x = x + sx * pos, p1y = y + sy * pos;
+        const tipX = p1x + bx * (barbLen * 0.54) + sx * (slant * 0.55);
+        const tipY = p1y + by * (barbLen * 0.54) + sy * (slant * 0.55);
+        ctx.beginPath();
+        ctx.moveTo(p1x, p1y);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 9. MAIN MAP RENDERER
+    // =========================================================================
+    let offscreenCanvas = document.createElement("canvas");
+    let offscreenCtx = offscreenCanvas.getContext("2d");
+    let renderToken = 0;
+
+    function getPalette(isDark) {
+      if (isDark) {
+        return {
+          ocean: "#0b1526",
+          land: "#172338",
+          coast: "#4b6282",
+          border: "#2e415e",
+          grid: "rgba(148, 163, 184, 0.16)",
+          gridLabel: "rgba(148, 163, 184, 0.72)",
+          contourMain: "#e2e8f0",
+          contourBold: "#ffffff",
+          contourLabelHalo: "rgba(11, 21, 38, 0.88)",
+          tempWarm: "#fb923c",
+          tempCold: "#60a5fa",
+          tempZero: "#38bdf8",
+          barb: "rgba(226, 232, 240, 0.85)",
+          cityDot: "#f8fafc",
+          cityText: "#e2e8f0",
+          cityHalo: "rgba(11, 21, 38, 0.92)",
+          high: "#60a5fa",
+          low: "#f87171",
+          h5880: "#fb7185",
+          h5400: "#38bdf8",
+        };
+      }
+      return {
+        ocean: "#dcebf7",
+        land: "#f4f1e8",
+        coast: "#475569",
+        border: "#94a3b8",
+        grid: "rgba(71, 85, 105, 0.18)",
+        gridLabel: "rgba(51, 65, 85, 0.78)",
+        contourMain: "#1e293b",
+        contourBold: "#0f172a",
+        contourLabelHalo: "rgba(248, 250, 252, 0.9)",
+        tempWarm: "#dc2626",
+        tempCold: "#1d4ed8",
+        tempZero: "#0284c7",
+        barb: "rgba(15, 23, 42, 0.84)",
+        cityDot: "#0f172a",
+        cityText: "#0f172a",
+        cityHalo: "rgba(255, 255, 255, 0.92)",
+        high: "#1d4ed8",
+        low: "#dc2626",
+        h5880: "#be123c",
+        h5400: "#0369a1",
+      };
+    }
+
+    function drawScalarShading(ctx, W, H, arr, cmapKey, lowRes) {
+      if (!arr || !cmapKey || !COLORMAPS[cmapKey]) return;
+      const cmap = COLORMAPS[cmapKey];
+      const stepPx = lowRes ? 4 : 2;
+      const sw = Math.max(1, Math.ceil(W / stepPx));
+      const sh = Math.max(1, Math.ceil(H / stepPx));
+
+      if (offscreenCanvas.width !== sw || offscreenCanvas.height !== sh) {
+        offscreenCanvas.width = sw;
+        offscreenCanvas.height = sh;
+      }
+      const img = offscreenCtx.createImageData(sw, sh);
+      const data = img.data;
+      const m = state.gfs.meta;
+      const nlon = m.nlon, nlat = m.nlat, lon0 = m.lon0, lat0 = m.lat0, dlon = m.dlon, dlat = m.dlat;
+      const op = state.shadingOpacity;
+
+      for (let py = 0; py < sh; py++) {
+        const sy = (py + 0.5) * stepPx;
+        const wy = state.cam.cy - (sy - H / 2) / state.cam.scale;
+        for (let px = 0; px < sw; px++) {
+          const sx = (px + 0.5) * stepPx;
+          const wx = state.cam.cx + (sx - W / 2) / state.cam.scale;
+          const [lon, lat] = LCC.unproject(wx, wy);
+
+          const fx = (lon - lon0) / dlon;
+          const fy = (lat - lat0) / dlat;
+          if (fx < 0 || fy < 0 || fx >= nlon - 1 || fy >= nlat - 1) continue;
+
+          const ix = fx | 0;
+          const iy = fy | 0;
+          const tx = fx - ix;
+          const ty = fy - iy;
+          const idx00 = iy * nlon + ix;
+          const val =
+            (arr[idx00] * (1 - tx) + arr[idx00 + 1] * tx) * (1 - ty) +
+            (arr[idx00 + nlon] * (1 - tx) + arr[idx00 + nlon + 1] * tx) * ty;
+
+          const col = cmap.fn(val);
+          if (!col || col[3] <= 0) continue;
+          const o = (py * sw + px) * 4;
+          data[o] = col[0];
+          data[o + 1] = col[1];
+          data[o + 2] = col[2];
+          data[o + 3] = (col[3] * op) | 0;
+        }
+      }
+      offscreenCtx.putImageData(img, 0, 0);
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(offscreenCanvas, 0, 0, W, H);
+      ctx.restore();
+    }
+
+    function drawContourSet(ctx, W, H, arr, options) {
+      const { levels, colorFn, widthFn, dashFn, labelFn, labelHalo, smoothPasses = 1, sharedLabels = null } = options;
+      const grid = state.smoothContours && smoothPasses > 0 ? smoothGrid(arr, smoothPasses) : arr;
+      const contours = extractContours(grid, levels);
+
+      const placedLabels = [];
+      const checkList = sharedLabels || placedLabels;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      for (const { level, lines } of contours) {
+        const strokeColor = typeof colorFn === "function" ? colorFn(level) : colorFn;
+        const lw = typeof widthFn === "function" ? widthFn(level) : (widthFn || 1.2);
+        const dash = typeof dashFn === "function" ? dashFn(level) : (dashFn || []);
+
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = lw;
+        ctx.setLineDash(dash);
+
+        for (const geoLine of lines) {
+          if (geoLine.length < 2) continue;
+          const pts = [];
+          ctx.beginPath();
+          for (let i = 0; i < geoLine.length; i++) {
+            const [sx, sy] = geoToScreen(geoLine[i][0], geoLine[i][1], W, H);
+            pts.push([sx, sy]);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+
+          // Place clean inline contour labels
+          if (labelFn) {
+            const text = labelFn(level);
+            if (!text) continue;
+            // Compute cumulative pixel arc length
+            let totalLen = 0;
+            for (let i = 1; i < pts.length; i++) {
+              totalLen += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+            }
+            if (totalLen < 75) continue;
+
+            const stride = Math.max(210, Math.min(340, totalLen / 2));
+            let acc = stride * 0.45;
+            let dist = 0;
+            for (let i = 1; i < pts.length; i++) {
+              const segLen = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+              dist += segLen;
+              if (dist >= acc) {
+                acc += stride;
+                const [lx, ly] = pts[i];
+                if (lx < 40 || lx > W - 40 || ly < 40 || ly > H - 40) continue;
+                const clash = checkList.some(p => Math.hypot(p[0] - lx, p[1] - ly) < 56);
+                if (!clash) {
+                  const rec = [lx, ly, text, strokeColor, lw >= 2.2];
+                  placedLabels.push(rec);
+                  if (sharedLabels) sharedLabels.push(rec);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Draw all contour labels on top with crisp halo
+      ctx.setLineDash([]);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const [lx, ly, text, color, isBold] of placedLabels) {
+        ctx.font = `${isBold ? "700" : "600"} 11px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = labelHalo;
+        ctx.strokeText(text, lx, ly);
+        ctx.fillStyle = color;
+        ctx.fillText(text, lx, ly);
+      }
+      ctx.restore();
+    }
+
+    function drawBaseGeography(ctx, W, H, pal, drawFill) {
+      const geo = state.geo;
+      if (!geo) return;
+
+      if (drawFill) {
+        ctx.fillStyle = pal.ocean;
+        ctx.fillRect(0, 0, W, H);
+
+        // Land fill
+        ctx.fillStyle = pal.land;
+        ctx.beginPath();
+        for (const ring of geo.land) {
+          for (let i = 0; i < ring.length; i++) {
+            const [sx, sy] = geoToScreen(ring[i][0], ring[i][1], W, H);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+        }
+        ctx.fill();
+      } else {
+        // Coastlines & country borders drawn cleanly ON TOP of scalar shading
+        ctx.save();
+        ctx.strokeStyle = pal.border;
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        for (const line of geo.borders) {
+          for (let i = 0; i < line.length; i++) {
+            const [sx, sy] = geoToScreen(line[i][0], line[i][1], W, H);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = pal.coast;
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        for (const ring of geo.land) {
+          for (let i = 0; i < ring.length; i++) {
+            const [sx, sy] = geoToScreen(ring[i][0], ring[i][1], W, H);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawGraticule(ctx, W, H, pal) {
+      if (!state.showGrid) return;
+      const step = 10;
+
+      ctx.save();
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 0.85;
+      ctx.setLineDash([3, 4]);
+
+      // Parallels (0°N to 60°N every 10°)
+      for (let lat = 0; lat <= 60; lat += step) {
+        ctx.beginPath();
+        for (let lon = 60; lon <= 180; lon += 1.5) {
+          const [sx, sy] = geoToScreen(lon, lat, W, H);
+          if (lon === 60) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+
+      // Meridians (60°E to 180°E every 10°)
+      for (let lon = 60; lon <= 180; lon += step) {
+        ctx.beginPath();
+        for (let lat = 0; lat <= 65; lat += 1.5) {
+          const [sx, sy] = geoToScreen(lon, lat, W, H);
+          if (lat === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+
+      // Graticule edge labels matching CWA ASAS (10N-40N along right edge, 100E-160E along bottom)
+      ctx.setLineDash([]);
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = pal.gridLabel;
+
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let lat = 10; lat <= 50; lat += step) {
+        // Find screen y where this parallel reaches the right margin
+        const [rx] = screenToGeo(W - 8, H / 2, W, H);
+        const [, sy] = geoToScreen(Math.min(178, Math.max(145, rx)), lat, W, H);
+        if (sy > 52 && sy < H - 72) {
+          ctx.fillText(`${lat}°N`, W - 8, sy);
+        }
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      for (let lon = 90; lon <= 170; lon += step) {
+        const [sx] = geoToScreen(lon, 5, W, H);
+        if (sx > 280 && sx < W - 45) {
+          ctx.fillText(`${lon}°E`, sx, H - 56);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawCities(ctx, W, H, pal) {
+      if (!state.showCities || !state.geo) return;
+      const zoomRatio = state.baseCam ? state.cam.scale / state.baseCam.scale : 1;
+      ctx.save();
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      for (const c of state.geo.cities) {
+        if (!c.primary && zoomRatio < 1.35 && c.name !== "沖繩") continue;
+        const [sx, sy] = geoToScreen(c.lon, c.lat, W, H);
+        if (sx < 15 || sx > W - 40 || sy < 15 || sy > H - 15) continue;
+
+        const isTaipei = c.name === "台北";
+        ctx.beginPath();
+        ctx.arc(sx, sy, isTaipei ? 3.5 : 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = isTaipei ? "#ef4444" : pal.cityDot;
+        ctx.fill();
+        ctx.strokeStyle = pal.cityHalo;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.font = `${isTaipei ? "700 12px" : "500 11px"} -apple-system, "Noto Sans TC", sans-serif`;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = pal.cityHalo;
+        ctx.strokeText(c.name, sx + 6, sy);
+        ctx.fillStyle = isTaipei ? (effectiveMapDark() ? "#fca5a5" : "#b91c1c") : pal.cityText;
+        ctx.fillText(c.name, sx + 6, sy);
+      }
+      ctx.restore();
+    }
+
+    function drawPressureCenters(ctx, W, H, pal, centers) {
+      if (!centers) return;
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const c of centers) {
+        const [sx, sy] = geoToScreen(c.lon, c.lat, W, H);
+        if (sx < 22 || sx > W - 22 || sy < 22 || sy > H - 22) continue;
+        const col = c.type === "H" ? pal.high : pal.low;
+
+        // Subtle circular badge halo for deep lows so L stands out crisply
+        ctx.font = "800 23px Georgia, serif";
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = pal.contourLabelHalo;
+        ctx.strokeText(c.type, sx, sy - 6);
+        ctx.fillStyle = col;
+        ctx.fillText(c.type, sx, sy - 6);
+
+        ctx.font = "700 11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.lineWidth = 3.8;
+        ctx.strokeText(`${Math.round(c.val)}`, sx, sy + 11);
+        ctx.fillText(`${Math.round(c.val)}`, sx, sy + 11);
+      }
+      ctx.restore();
+    }
+
+    function drawFronts(ctx, W, H, pal, fronts) {
+      if (!fronts || !fronts.length) return;
+      const isDark = effectiveMapDark();
+      const coldCol = isDark ? "#38bdf8" : "#1d4ed8";
+      const warmCol = isDark ? "#f87171" : "#dc2626";
+      const haloCol = isDark ? "rgba(11, 21, 38, 0.82)" : "rgba(255, 255, 255, 0.86)";
+
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      for (const f of fronts) {
+        if (!f.pts || f.pts.length < 2) continue;
+        const spts = f.pts.map(([lon, lat]) => geoToScreen(lon, lat, W, H));
+
+        // Determine consistent screen-space warm-side normal orientation using warm_vec at midpoint
+        const midIdx = (f.pts.length / 2) | 0;
+        const [mLon, mLat] = f.pts[midIdx];
+        const [wx, wy] = f.warm_vec || [0, -1];
+        const [msx, msy] = geoToScreen(mLon, mLat, W, H);
+        const [wsx, wsy] = geoToScreen(mLon + wx * 0.35, mLat + wy * 0.35, W, H);
+        const wdx = wsx - msx, wdy = wsy - msy;
+
+        const pA = spts[Math.max(0, midIdx - 1)];
+        const pB = spts[Math.min(spts.length - 1, midIdx + 1)];
+        const tdx = pB[0] - pA[0], tdy = pB[1] - pA[1];
+        // Left normal of tangent (tdx, tdy) is (-tdy, tdx)
+        const sideSign = ((-tdy * wdx + tdx * wdy) >= 0) ? 1 : -1;
+
+        // 1. Halo stroke under front curve
+        ctx.beginPath();
+        for (let i = 0; i < spts.length; i++) {
+          if (i === 0) ctx.moveTo(spts[i][0], spts[i][1]);
+          else ctx.lineTo(spts[i][0], spts[i][1]);
+        }
+        ctx.strokeStyle = haloCol;
+        ctx.lineWidth = 5.4;
+        ctx.stroke();
+
+        // 2. Main colored front curve
+        if (f.type === "stationary") {
+          for (let i = 1; i < spts.length; i++) {
+            ctx.beginPath();
+            ctx.moveTo(spts[i - 1][0], spts[i - 1][1]);
+            ctx.lineTo(spts[i][0], spts[i][1]);
+            ctx.strokeStyle = (i % 2 === 0) ? coldCol : warmCol;
+            ctx.lineWidth = 2.6;
+            ctx.stroke();
+          }
+        } else {
+          ctx.beginPath();
+          for (let i = 0; i < spts.length; i++) {
+            if (i === 0) ctx.moveTo(spts[i][0], spts[i][1]);
+            else ctx.lineTo(spts[i][0], spts[i][1]);
+          }
+          ctx.strokeStyle = f.type === "cold" ? coldCol : warmCol;
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+        }
+
+        // 3. Draw WMO frontal pips (blue triangles pointing toward WARM air / red semicircles pointing toward COLD air)
+        const spacing = 30;
+        let acc = spacing * 0.45;
+        let pipIdx = 0;
+
+        for (let i = 1; i < spts.length; i++) {
+          const x0 = spts[i - 1][0], y0 = spts[i - 1][1];
+          const x1 = spts[i][0], y1 = spts[i][1];
+          const segLen = Math.hypot(x1 - x0, y1 - y0);
+          if (segLen < 0.5) continue;
+          const tx = (x1 - x0) / segLen;
+          const ty = (y1 - y0) / segLen;
+          // Unit normal pointing toward WARM air
+          const nxWarm = -ty * sideSign;
+          const nyWarm = tx * sideSign;
+
+          let dist = acc;
+          while (dist <= segLen) {
+            const cx = x0 + tx * dist;
+            const cy = y0 + ty * dist;
+            const drawColdTri = f.type === "cold" || (f.type === "stationary" && pipIdx % 2 === 0);
+
+            if (drawColdTri) {
+              // Solid blue triangle pointing toward WARM air
+              const halfBase = 4.8;
+              const height = 8.2;
+              ctx.beginPath();
+              ctx.moveTo(cx - tx * halfBase, cy - ty * halfBase);
+              ctx.lineTo(cx + tx * halfBase, cy + ty * halfBase);
+              ctx.lineTo(cx + nxWarm * height, cy + nyWarm * height);
+              ctx.closePath();
+              ctx.fillStyle = coldCol;
+              ctx.strokeStyle = haloCol;
+              ctx.lineWidth = 1.1;
+              ctx.stroke();
+              ctx.fill();
+            } else {
+              // Solid red semicircle pointing toward COLD air (-nxWarm, -nyWarm)
+              const rad = 5.0;
+              const ang = Math.atan2(ty, tx);
+              // Determine arc sweep so semicircle bulges toward (-nxWarm, -nyWarm)
+              const midAng = Math.atan2(-nyWarm, -nxWarm);
+              ctx.beginPath();
+              ctx.arc(cx, cy, rad, midAng - Math.PI / 2, midAng + Math.PI / 2, false);
+              ctx.closePath();
+              ctx.fillStyle = warmCol;
+              ctx.strokeStyle = haloCol;
+              ctx.lineWidth = 1.1;
+              ctx.stroke();
+              ctx.fill();
+            }
+            pipIdx++;
+            dist += spacing;
+          }
+          acc = dist - segLen;
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawPinnedMarker(ctx, W, H) {
+      if (!state.pinnedPoint) return;
+      const [sx, sy] = geoToScreen(state.pinnedPoint.lon, state.pinnedPoint.lat, W, H);
+      ctx.save();
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(sx - 11, sy); ctx.lineTo(sx - 4, sy);
+      ctx.moveTo(sx + 4, sy); ctx.lineTo(sx + 11, sy);
+      ctx.moveTo(sx, sy - 11); ctx.lineTo(sx, sy - 4);
+      ctx.moveTo(sx, sy + 4); ctx.lineTo(sx, sy + 11);
+      ctx.stroke();
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    async function renderMap(lowRes = false) {
+      if (!state.gfs || !state.geo) return;
+      const myToken = ++renderToken;
+      await ensureStepLoaded(state.stepIdx);
+      if (myToken !== renderToken) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = Math.max(300, Math.round(rect.width));
+      const H = Math.max(240, Math.round(rect.height));
+
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const isDark = effectiveMapDark();
+      const pal = getPalette(isDark);
+      const cfg = LEVEL_CONFIGS[state.level];
+      const ov = state.overlaysByLevel[state.level];
+      const step = state.gfs.steps[state.stepIdx];
+
+      // 1. Ocean + Land Fill
+      drawBaseGeography(ctx, W, H, pal, true);
+
+      // 2. Scalar Shading
+      const shId = state.shadingByLevel[state.level];
+      const shObj = cfg.shadings.find(s => s.id === shId);
+      if (shObj && shObj.field) {
+        const shArr = await getField(state.stepIdx, shObj.field);
+        if (myToken !== renderToken) { ctx.restore(); return; }
+        drawScalarShading(ctx, W, H, shArr, shObj.cmap, lowRes);
+      }
+
+      // 3. Coastlines, Borders, Graticule
+      drawBaseGeography(ctx, W, H, pal, false);
+      drawGraticule(ctx, W, H, pal);
+
+      // 4. Level-Specific Contours (shared label collision avoidance across all layers)
+      const sharedLabels = [];
+      if (state.showCities && state.geo) {
+        for (const c of state.geo.cities) {
+          if (c.primary || c.name === "沖繩") {
+            const [cx, cy] = geoToScreen(c.lon, c.lat, W, H);
+            sharedLabels.push([cx + 18, cy]);
+          }
+        }
+      }
+      if (state.level === "sfc" && ov.centers && step.centers) {
+        for (const c of step.centers) {
+          const [cx, cy] = geoToScreen(c.lon, c.lat, W, H);
+          sharedLabels.push([cx, cy]);
+        }
+      }
+
+      if (state.level === "sfc") {
+        if (ov.mslp) {
+          const mslp = await getField(state.stepIdx, "mslp");
+          const lvls = [];
+          for (let v = 940; v <= 1080; v += 4) lvls.push(v);
+          drawContourSet(ctx, W, H, mslp, {
+            levels: lvls,
+            colorFn: v => v % 20 === 0 ? pal.contourBold : pal.contourMain,
+            widthFn: v => v % 20 === 0 ? 2.1 : 1.25,
+            labelFn: v => `${v}`,
+            labelHalo: pal.contourLabelHalo,
+            smoothPasses: 2,
+            sharedLabels,
+          });
+        }
+        if (ov.thk) {
+          const thk = await getField(state.stepIdx, "thk");
+          const lvls = [];
+          for (let v = 4920; v <= 5880; v += 60) lvls.push(v);
+          drawContourSet(ctx, W, H, thk, {
+            levels: lvls,
+            colorFn: v => v === 5400 ? pal.h5400 : (v < 5400 ? pal.tempCold : pal.tempWarm),
+            widthFn: v => v === 5400 ? 2.4 : 1.1,
+            dashFn: v => v === 5400 ? [8, 4] : [5, 5],
+            labelFn: v => v % 120 === 0 || v === 5400 ? `${v}` : "",
+            labelHalo: pal.contourLabelHalo,
+            smoothPasses: 2,
+            sharedLabels,
+          });
+        }
+      } else if (state.level === "850") {
+        if (ov.hgt) {
+          const h850 = await getField(state.stepIdx, "h850");
+          const lvls = [];
+          for (let v = 1140; v <= 1770; v += 30) lvls.push(v);
+          drawContourSet(ctx, W, H, h850, {
+            levels: lvls,
+            colorFn: v => v % 120 === 0 ? pal.contourBold : pal.contourMain,
+            widthFn: v => v % 120 === 0 ? 2.0 : 1.25,
+            labelFn: v => `${v}`,
+            labelHalo: pal.contourLabelHalo,
+            smoothPasses: 2,
+            sharedLabels,
+          });
+        }
+        if (ov.temp) {
+          const t850 = await getField(state.stepIdx, "t850");
+          const lvls = [];
+          for (let v = -36; v <= 27; v += 3) lvls.push(v);
+          drawContourSet(ctx, W, H, t850, {
+            levels: lvls,
+            colorFn: v => v === 0 ? pal.tempZero : (v < 0 ? pal.tempCold : pal.tempWarm),
+            widthFn: v => v === 0 ? 2.4 : 1.1,
+            dashFn: v => v === 0 ? [] : [5, 4],
+            labelFn: v => `${v}°`,
+            labelHalo: pal.contourLabelHalo,
+            smoothPasses: 1,
+            sharedLabels,
+          });
+        }
+      } else if (state.level === "700") {
+        if (ov.hgt) {
+          const h700 = await getField(state.stepIdx, "h700");
+          const lvls = [];
+          for (let v = 2580; v <= 3300; v += 30) lvls.push(v);
+          drawContourSet(ctx, W, H, h700, {
+            levels: lvls,
+            colorFn: v => v % 120 === 0 ? pal.contourBold : pal.contourMain,
+            widthFn: v => v % 120 === 0 ? 2.0 : 1.25,
+            labelFn: v => `${v}`,
+            labelHalo: pal.contourLabelHalo,
+            smoothPasses: 2,
+            sharedLabels,
+          });
+        }
+        if (ov.omega_up) {
+          const w700 = await getField(state.stepIdx, "w700");
+          drawContourSet(ctx, W, H, w700, {
+            levels: [-1.2, -0.7, -0.35, -0.2],
+            colorFn: v => v <= -0.7 ? "#dc2626" : "#f97316",
+            widthFn: v => v <= -0.7 ? 1.8 : 1.2,
+            dashFn: () => [3, 3],
+            labelFn: v => v <= -0.35 ? `${v}` : "",
+            labelHalo: pal.contourLabelHalo,
+            smoothPasses: 1,
+            sharedLabels,
+          });
+        }
+        if (ov.temp) {
+          const t700 = await getField(state.stepIdx, "t700");
+          const lvls = [];
+          for (let v = -36; v <= 18; v += 3) lvls.push(v);
+          drawContourSet(ctx, W, H, t700, {
+            levels: lvls,
+            colorFn: v => v === 0 ? pal.tempZero : (v < 0 ? pal.tempCold : pal.tempWarm),
+            widthFn: v => v === 0 ? 2.0 : 1.0,
+            dashFn: () => [5, 4],
+            labelFn: v => v % 6 === 0 ? `${v}°` : "",
+            labelHalo: pal.contourLabelHalo,
+            smoothPasses: 1,
+            sharedLabels,
+          });
+        }
+      } else if (state.level === "500") {
+        if (ov.hgt) {
+          const h500 = await getField(state.stepIdx, "h500");
+          const lvls = [];
+          for (let v = 4920; v <= 6000; v += 60) lvls.push(v);
+          drawContourSet(ctx, W, H, h500, {
+            levels: lvls,
+            colorFn: v => v === 5880 ? pal.h5880 : (v === 5400 ? pal.h5400 : pal.contourMain),
+            widthFn: v => (v === 5880 || v === 5400) ? 2.7 : 1.35,
+            labelFn: v => `${v}`,
+            labelHalo: pal.contourLabelHalo,
+            smoothPasses: 2,
+            sharedLabels,
+          });
+        }
+        if (ov.temp) {
+          const t500 = await getField(state.stepIdx, "t500");
+          const lvls = [];
+          for (let v = -48; v <= 0; v += 4) lvls.push(v);
+          drawContourSet(ctx, W, H, t500, {
+            levels: lvls,
+            colorFn: v => v <= -24 ? pal.tempCold : pal.tempWarm,
+            widthFn: () => 1.05,
+            dashFn: () => [5, 4],
+            labelFn: v => `${v}°`,
+            labelHalo: pal.contourLabelHalo,
+            smoothPasses: 1,
+            sharedLabels,
+          });
+        }
+      } else if (state.level === "300") {
+        if (ov.hgt) {
+          const h300 = await getField(state.stepIdx, "h300");
+          const lvls = [];
+          for (let v = 8280; v <= 9960; v += 120) lvls.push(v);
+          drawContourSet(ctx, W, H, h300, {
+            levels: lvls,
+            colorFn: v => v === 9600 ? pal.h5880 : pal.contourMain,
+            widthFn: v => v === 9600 ? 2.3 : 1.35,
+            labelFn: v => `${v}`,
+            labelHalo: pal.contourLabelHalo,
+            smoothPasses: 2,
+            sharedLabels,
+          });
+        }
+        if (ov.div_pos) {
+          const div300 = await getField(state.stepIdx, "div300");
+          drawContourSet(ctx, W, H, div300, {
+            levels: [1.5, 3.0, 4.5],
+            colorFn: () => isDark ? "#fbbf24" : "#b45309",
+            widthFn: v => v >= 3.0 ? 1.8 : 1.2,
+            dashFn: () => [4, 3],
+            labelFn: v => `+${v}`,
+            labelHalo: pal.contourLabelHalo,
+            smoothPasses: 1,
+            sharedLabels,
+          });
+        }
+      }
+
+      // 5. Wind Barbs
+      if (ov.barbs) {
+        const [uArr, vArr] = await Promise.all([
+          getField(state.stepIdx, cfg.windFields[0]),
+          getField(state.stepIdx, cfg.windFields[1]),
+        ]);
+        const m = state.gfs.meta;
+        const zoomRatio = state.baseCam ? state.cam.scale / state.baseCam.scale : 1;
+        // Adaptive grid stride based on zoom & user density preference
+        const baseDeg = state.barbDensity === 1 ? 5.5 : (state.barbDensity === 2 ? 4.0 : 2.5);
+        const targetDeg = Math.max(0.5, baseDeg / Math.max(0.8, Math.pow(zoomRatio, 0.85)));
+        const stride = Math.max(1, Math.round(targetDeg / m.dlon));
+        const barbSize = zoomRatio > 2 ? 23 : 20;
+
+        for (let j = 2; j < m.nlat - 2; j += stride) {
+          const lat = m.lat0 + j * m.dlat;
+          for (let i = 2; i < m.nlon - 2; i += stride) {
+            const lon = m.lon0 + i * m.dlon;
+            const [sx, sy] = geoToScreen(lon, lat, W, H);
+            if (sx < 14 || sx > W - 14 || sy < 14 || sy > H - 14) continue;
+            const idx = j * m.nlon + i;
+            drawWindBarb(ctx, sx, sy, uArr[idx], vArr[idx], lon, pal.barb, barbSize);
+          }
+        }
+      }
+
+      // 6. Frontal Systems (Cold / Warm / Stationary) & Surface H/L Centers
+      if ((state.level === "sfc" || state.level === "850") && ov.fronts) {
+        drawFronts(ctx, W, H, pal, step.fronts);
+      }
+      if (state.level === "sfc" && ov.centers) {
+        drawPressureCenters(ctx, W, H, pal, step.centers);
+      }
+
+      // 7. Cities & Pinned Point
+      drawCities(ctx, W, H, pal);
+      drawPinnedMarker(ctx, W, H);
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 10. UI BUILDERS & COLORBAR
+    // =========================================================================
+    function updateColorbar() {
+      const cfg = LEVEL_CONFIGS[state.level];
+      const shId = state.shadingByLevel[state.level];
+      const shObj = cfg.shadings.find(s => s.id === shId);
+      const card = document.getElementById("colorbarCard");
+      const frontLeg = document.getElementById("frontLegend");
+      if (frontLeg) {
+        const ov = state.overlaysByLevel[state.level] || {};
+        const showSynLeg = state.level === "sfc" || (state.level === "850" && ov.fronts);
+        frontLeg.classList.toggle("hidden", !showSynLeg);
+      }
+
+      if (!shObj || !shObj.cmap) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+      const cmap = COLORMAPS[shObj.cmap];
+      document.getElementById("colorbarLabel").textContent = cmap.label;
+      document.getElementById("colorbarUnit").textContent = cmap.unit;
+
+      const cb = document.getElementById("colorbarCanvas");
+      const cctx = cb.getContext("2d");
+      const cw = cb.width, ch = cb.height;
+      cctx.clearRect(0, 0, cw, ch);
+      for (let x = 0; x < cw; x++) {
+        const val = cmap.min + (x / (cw - 1)) * (cmap.max - cmap.min);
+        const col = cmap.fn(val);
+        if (col) {
+          cctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${Math.max(0.15, col[3] / 255)})`;
+          cctx.fillRect(x, 0, 1, ch);
+        }
+      }
+
+      const ticksEl = document.getElementById("colorbarTicks");
+      ticksEl.innerHTML = cmap.ticks.map(t => `<span>${t}</span>`).join("");
+    }
+
+    function syncLevelUI() {
+      const cfg = LEVEL_CONFIGS[state.level];
+      document.querySelectorAll("#levelTabs button").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.level === state.level);
+      });
+      document.getElementById("chartTitle").textContent = cfg.name;
+      document.getElementById("chartSubtitle").textContent = cfg.subtitle;
+      document.getElementById("synopticNote").textContent = cfg.note;
+
+      // Shading options
+      const shBox = document.getElementById("shadingOptions");
+      const activeSh = state.shadingByLevel[state.level];
+      shBox.innerHTML = cfg.shadings.map(s => `
+        <button data-sh="${s.id}" class="chip-btn ${s.id === activeSh ? "active" : ""} px-2 py-1.5 rounded-lg text-xs font-medium text-left truncate">
+          ${s.label}
+        </button>
+      `).join("");
+      shBox.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => {
+          state.shadingByLevel[state.level] = btn.dataset.sh;
+          syncLevelUI();
+          renderMap(false);
+        };
+      });
+
+      // Overlay checkboxes
+      const ovBox = document.getElementById("layerToggles");
+      const ovState = state.overlaysByLevel[state.level];
+      ovBox.innerHTML = cfg.overlays.map(o => `
+        <label class="flex items-center justify-between gap-2 text-xs cursor-pointer py-0.5">
+          <span>${o.label}</span>
+          <input type="checkbox" data-ov="${o.id}" ${ovState[o.id] ? "checked" : ""} class="rounded" />
+        </label>
+      `).join("");
+      ovBox.querySelectorAll("input").forEach(inp => {
+        inp.onchange = () => {
+          state.overlaysByLevel[state.level][inp.dataset.ov] = inp.checked;
+          updateColorbar();
+          renderMap(false);
+        };
+      });
+
+      updateColorbar();
+      if (state.lastHover && state.gfs) {
+        updateHoverReadout(state.lastHover.lon, state.lastHover.lat);
+      }
+    }
+
+    function syncTimeUI() {
+      if (!state.gfs) return;
+      const step = state.gfs.steps[state.stepIdx];
+      document.getElementById("validTimeBadge").textContent =
+        `Valid: ${step.valid_cst}  (${step.valid_utc} · +${String(step.fhr).padStart(2, "0")}h)`;
+      document.getElementById("footerTimeReadout").textContent =
+        `${step.valid_cst} (f${String(step.fhr).padStart(3, "0")})`;
+
+      document.querySelectorAll("#timeButtons button").forEach((btn, idx) => {
+        btn.classList.toggle("active", idx === state.stepIdx);
+      });
+
+      if (state.pinnedPoint) {
+        updateSoundingCard(state.pinnedPoint.lon, state.pinnedPoint.lat);
+      }
+      if (state.lastHover) {
+        updateHoverReadout(state.lastHover.lon, state.lastHover.lat);
+      }
+    }
+
+    function buildTimeButtons() {
+      const box = document.getElementById("timeButtons");
+      box.innerHTML = state.gfs.steps.map((s, idx) => {
+        const label = s.fhr === 0 ? "分析 00h" : `+${s.fhr}h`;
+        const cstShort = s.valid_cst.slice(5, 16);
+        return `
+          <button data-idx="${idx}" class="chip-btn ${idx === state.stepIdx ? "active" : ""} px-2.5 py-1 rounded-lg text-xs whitespace-nowrap flex flex-col items-center leading-tight">
+            <span class="font-semibold font-mono">${label}</span>
+            <span class="text-[10px] opacity-75 font-mono">${cstShort}</span>
+          </button>
+        `;
+      }).join("");
+      box.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => {
+          state.stepIdx = Number(btn.dataset.idx);
+          syncTimeUI();
+          renderMap(false);
+        };
+      });
+    }
+
+    // =========================================================================
+    // 11. HOVER PROBE & 5-LEVEL VERTICAL SOUNDING INSPECTOR
+    // =========================================================================
+    function formatWind(u, v) {
+      const spdKt = Math.hypot(u, v) * 1.943844;
+      const dir = (Math.atan2(-u, -v) * RAD + 360) % 360;
+      const dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+      const compass = dirs[Math.round(dir / 22.5) % 16];
+      return `${String(Math.round(dir)).padStart(3, "0")}°(${compass}) ${spdKt.toFixed(0)}kt`;
+    }
+
+    async function updateHoverReadout(lon, lat) {
+      const el = document.getElementById("cursorReadout");
+      const m = state.gfs.meta;
+      if (lon < m.lon0 || lon > m.lon1 || lat < m.lat0 || lat > m.lat1) {
+        el.innerHTML = `<span class="subtle-text">超出模式資料範圍 (${m.lat0}°N–${m.lat1}°N, ${m.lon0}°E–${m.lon1}°E)</span>`;
+        return;
+      }
+
+      const idx = state.stepIdx;
+      const coordStr = `<span class="font-semibold">${lat.toFixed(1)}°N, ${lon.toFixed(1)}°E</span>`;
+      let parts = [coordStr];
+
+      if (state.level === "sfc") {
+        const [mslp, t2m, pr, u, v] = await Promise.all([
+          getField(idx, "mslp"), getField(idx, "t2m"), getField(idx, "precip"),
+          getField(idx, "u10"), getField(idx, "v10"),
+        ]);
+        parts.push(`MSLP ${sampleGrid(mslp, lon, lat).toFixed(1)} hPa`);
+        parts.push(`T2m ${sampleGrid(t2m, lon, lat).toFixed(1)}°C`);
+        parts.push(`降水 ${sampleGrid(pr, lon, lat).toFixed(1)} mm/h`);
+        parts.push(`風 ${formatWind(sampleGrid(u, lon, lat), sampleGrid(v, lon, lat))}`);
+      } else if (state.level === "850") {
+        const [h, t, rh, te, u, v] = await Promise.all([
+          getField(idx, "h850"), getField(idx, "t850"), getField(idx, "rh850"),
+          getField(idx, "te850"), getField(idx, "u850"), getField(idx, "v850"),
+        ]);
+        parts.push(`HGT ${sampleGrid(h, lon, lat).toFixed(0)}m`);
+        parts.push(`T ${sampleGrid(t, lon, lat).toFixed(1)}°C`);
+        parts.push(`RH ${sampleGrid(rh, lon, lat).toFixed(0)}%`);
+        parts.push(`θe ${sampleGrid(te, lon, lat).toFixed(1)}K`);
+        parts.push(`風 ${formatWind(sampleGrid(u, lon, lat), sampleGrid(v, lon, lat))}`);
+      } else if (state.level === "700") {
+        const [h, t, rh, w, u, v] = await Promise.all([
+          getField(idx, "h700"), getField(idx, "t700"), getField(idx, "rh700"),
+          getField(idx, "w700"), getField(idx, "u700"), getField(idx, "v700"),
+        ]);
+        parts.push(`HGT ${sampleGrid(h, lon, lat).toFixed(0)}m`);
+        parts.push(`RH ${sampleGrid(rh, lon, lat).toFixed(0)}%`);
+        parts.push(`ω ${sampleGrid(w, lon, lat).toFixed(2)} Pa/s`);
+        parts.push(`T ${sampleGrid(t, lon, lat).toFixed(1)}°C`);
+        parts.push(`風 ${formatWind(sampleGrid(u, lon, lat), sampleGrid(v, lon, lat))}`);
+      } else if (state.level === "500") {
+        const [h, t, vort, u, v] = await Promise.all([
+          getField(idx, "h500"), getField(idx, "t500"), getField(idx, "vort500"),
+          getField(idx, "u500"), getField(idx, "v500"),
+        ]);
+        parts.push(`HGT ${sampleGrid(h, lon, lat).toFixed(0)}m`);
+        parts.push(`T ${sampleGrid(t, lon, lat).toFixed(1)}°C`);
+        parts.push(`ζ ${sampleGrid(vort, lon, lat).toFixed(1)}×10⁻⁵`);
+        parts.push(`風 ${formatWind(sampleGrid(u, lon, lat), sampleGrid(v, lon, lat))}`);
+      } else if (state.level === "300") {
+        const [h, t, div, u, v] = await Promise.all([
+          getField(idx, "h300"), getField(idx, "t300"), getField(idx, "div300"),
+          getField(idx, "u300"), getField(idx, "v300"),
+        ]);
+        parts.push(`HGT ${sampleGrid(h, lon, lat).toFixed(0)}m`);
+        parts.push(`風 ${formatWind(sampleGrid(u, lon, lat), sampleGrid(v, lon, lat))}`);
+        parts.push(`Div ${sampleGrid(div, lon, lat).toFixed(1)}×10⁻⁵`);
+        parts.push(`T ${sampleGrid(t, lon, lat).toFixed(1)}°C`);
+      }
+
+      el.innerHTML = parts.join(` <span class="opacity-40">|</span> `);
+    }
+
+    async function updateSoundingCard(lon, lat) {
+      const card = document.getElementById("soundingCard");
+      const m = state.gfs.meta;
+      if (lon < m.lon0 || lon > m.lon1 || lat < m.lat0 || lat > m.lat1) return;
+
+      const idx = state.stepIdx;
+      const keys = [
+        "mslp", "t2m", "precip", "u10", "v10",
+        "h850", "t850", "rh850", "te850", "u850", "v850",
+        "h700", "t700", "rh700", "w700", "u700", "v700",
+        "h500", "t500", "vort500", "u500", "v500",
+        "h300", "t300", "div300", "u300", "v300",
+      ];
+      const loaded = {};
+      await Promise.all(keys.map(async k => { loaded[k] = sampleGrid(await getField(idx, k), lon, lat); }));
+
+      // Check nearest city within 1.5 deg
+      let nearCity = "";
+      for (const c of state.geo.cities) {
+        if (Math.hypot(c.lat - lat, c.lon - lon) < 1.3) {
+          nearCity = ` (${c.name}附近)`;
+          break;
+        }
+      }
+
+      document.getElementById("soundingTitle").textContent = `單點 5 層垂直剖面${nearCity}`;
+      document.getElementById("soundingCoord").textContent =
+        `${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E · ${state.gfs.steps[idx].valid_cst}`;
+
+      const rows = [
+        {
+          lv: "300 hPa", badge: "#818cf8",
+          main: `${loaded.h300.toFixed(0)}m · ${loaded.t300.toFixed(1)}°C`,
+          sub: `${formatWind(loaded.u300, loaded.v300)} · Div ${loaded.div300 >= 0 ? "+" : ""}${loaded.div300.toFixed(1)}`,
+          spd: Math.hypot(loaded.u300, loaded.v300) * 1.943844,
+        },
+        {
+          lv: "500 hPa", badge: "#f97316",
+          main: `${loaded.h500.toFixed(0)}m · ${loaded.t500.toFixed(1)}°C`,
+          sub: `${formatWind(loaded.u500, loaded.v500)} · ζ ${loaded.vort500 >= 0 ? "+" : ""}${loaded.vort500.toFixed(1)}`,
+          spd: Math.hypot(loaded.u500, loaded.v500) * 1.943844,
+        },
+        {
+          lv: "700 hPa", badge: "#10b981",
+          main: `${loaded.h700.toFixed(0)}m · RH ${loaded.rh700.toFixed(0)}% · ${loaded.t700.toFixed(1)}°C`,
+          sub: `${formatWind(loaded.u700, loaded.v700)} · ω ${loaded.w700.toFixed(2)} Pa/s`,
+          spd: Math.hypot(loaded.u700, loaded.v700) * 1.943844,
+        },
+        {
+          lv: "850 hPa", badge: "#0ea5e9",
+          main: `${loaded.h850.toFixed(0)}m · ${loaded.t850.toFixed(1)}°C · RH ${loaded.rh850.toFixed(0)}%`,
+          sub: `${formatWind(loaded.u850, loaded.v850)} · θe ${loaded.te850.toFixed(1)}K`,
+          spd: Math.hypot(loaded.u850, loaded.v850) * 1.943844,
+        },
+        {
+          lv: "地面 SFC", badge: "#ef4444",
+          main: `${loaded.mslp.toFixed(1)} hPa · ${loaded.t2m.toFixed(1)}°C · 降水 ${loaded.precip.toFixed(1)}`,
+          sub: `${formatWind(loaded.u10, loaded.v10)}`,
+          spd: Math.hypot(loaded.u10, loaded.v10) * 1.943844,
+        },
+      ];
+
+      document.getElementById("soundingBody").innerHTML = rows.map(r => {
+        const barW = Math.min(100, Math.round((r.spd / 130) * 100));
+        return `
+          <div class="p-1.5 rounded-lg border" style="border-color: var(--border, rgba(148,163,184,0.18));">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold" style="color: ${r.badge};">${r.lv}</span>
+              <span>${r.main}</span>
+            </div>
+            <div class="subtle-text text-[11px] mt-0.5">${r.sub}</div>
+            <div class="h-1 rounded-full mt-1 overflow-hidden" style="background: rgba(148,163,184,0.18);">
+              <div class="h-full rounded-full" style="width: ${barW}%; background: ${r.badge};"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      card.classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // 12. HIGH-RES PNG EXPORT (with title banner + colorbar baked in)
+    // =========================================================================
+    function exportChartPNG() {
+      const cfg = LEVEL_CONFIGS[state.level];
+      const step = state.gfs.steps[state.stepIdx];
+      const out = document.createElement("canvas");
+      const cw = canvas.width;
+      const ch = canvas.height;
+      const headerH = 88;
+      out.width = cw;
+      out.height = ch + headerH;
+      const octx = out.getContext("2d");
+
+      const isDark = effectiveMapDark();
+      octx.fillStyle = isDark ? "#0f172a" : "#ffffff";
+      octx.fillRect(0, 0, out.width, headerH);
+
+      octx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
+      octx.font = "700 28px -apple-system, 'Noto Sans TC', sans-serif";
+      octx.fillText(`東亞綜觀天氣圖 — ${cfg.name}`, 28, 38);
+
+      octx.fillStyle = isDark ? "#94a3b8" : "#475569";
+      octx.font = "500 18px ui-monospace, SFMono-Regular, Menlo, monospace";
+      octx.fillText(
+        `${state.gfs.meta.model} Init: ${state.gfs.meta.init_utc}  |  Valid: ${step.valid_cst} (${step.valid_utc}, +${step.fhr}h)`,
+        28, 68
+      );
+
+      octx.drawImage(canvas, 0, headerH);
+
+      const link = document.createElement("a");
+      link.download = `east_asia_${state.level}_f${String(step.fhr).padStart(3, "0")}.png`;
+      link.href = out.toDataURL("image/png");
+      link.click();
+    }
+
+    // =========================================================================
+    // 13. INTERACTIONS (Fixed CWA ASAS Basemap Domain + Vertical Sounding + Auto-Refresh)
+    // =========================================================================
+    const CWA_FRAME = { lon0: 123, lonW: 85.5, lonE: 161.5, latS: 4.5, latN: 56.5 };
+    let settleTimer = null;
+
+    function fitFixedDomain() {
+      const rect = canvas.getBoundingClientRect();
+      const W = Math.max(300, rect.width);
+      const H = Math.max(240, rect.height);
+      const dom = (state.gfs && state.gfs.meta && state.gfs.meta.domain) || {};
+      const lon0 = dom.lon0 ?? CWA_FRAME.lon0;
+      const lonW = dom.lon_w ?? CWA_FRAME.lonW;
+      const lonE = dom.lon_e ?? CWA_FRAME.lonE;
+      const latS = dom.lat_s ?? CWA_FRAME.latS;
+      const latN = dom.lat_n ?? CWA_FRAME.latN;
+
+      // Exact rectangular LCC box matching CWA ASAS surface analysis chart (full-bleed)
+      const xMin = LCC.project(lonW, 30)[0];
+      const xMax = LCC.project(lonE, 30)[0];
+      const yMin = LCC.project(lon0, latS)[1];
+      const yMax = LCC.project(lon0, latN)[1];
+
+      const sx = W / (xMax - xMin);
+      const sy = H / (yMax - yMin);
+      // Fit full CWA vertical & horizontal extent while letting wider viewports seamlessly show adjacent data (60E-180E)
+      const scale = Math.min(sx, sy);
+      state.cam = {
+        cx: (xMin + xMax) / 2,
+        cy: (yMin + yMax) / 2,
+        scale,
+      };
+      state.baseCam = { ...state.cam };
+    }
+
+    function scheduleFullRender() {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => renderMap(false), 120);
+    }
+
+    canvas.addEventListener("pointermove", e => {
+      if (!state.gfs) return;
+      const rect = canvas.getBoundingClientRect();
+      const [lon, lat] = screenToGeo(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+      state.lastHover = { lon, lat };
+      updateHoverReadout(lon, lat);
+    });
+
+    canvas.addEventListener("click", e => {
+      if (!state.gfs) return;
+      const rect = canvas.getBoundingClientRect();
+      const [lon, lat] = screenToGeo(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+      state.pinnedPoint = { lon, lat };
+      updateSoundingCard(lon, lat);
+      renderMap(false);
+    });
+
+    // Level tab clicks
+    document.querySelectorAll("#levelTabs button").forEach(btn => {
+      btn.onclick = () => {
+        state.level = btn.dataset.level;
+        syncLevelUI();
+        renderMap(false);
+      };
+    });
+
+    // Basemap permanently locked to light CWA paper chart
+    function updateMapStyleButton() {}
+
+    // Export PNG
+    document.getElementById("btnExportPng").onclick = exportChartPNG;
+
+    // Sidebar toggle (auto-collapse on small screens)
+    const sidePanel = document.getElementById("sidePanel");
+    if (window.innerWidth < 860) sidePanel.classList.add("hidden");
+    document.getElementById("btnTogglePanel").onclick = () => {
+      sidePanel.classList.toggle("hidden");
+      setTimeout(() => {
+        if (!state.gfs) return;
+        fitFixedDomain();
+        renderMap(false);
+      }, 30);
+    };
+
+    // Close sounding inspector
+    document.getElementById("btnCloseSounding").onclick = () => {
+      state.pinnedPoint = null;
+      document.getElementById("soundingCard").classList.add("hidden");
+      renderMap(false);
+    };
+
+    // Display settings
+    document.getElementById("chkGrid").onchange = e => { state.showGrid = e.target.checked; renderMap(false); };
+    document.getElementById("chkCities").onchange = e => { state.showCities = e.target.checked; renderMap(false); };
+    document.getElementById("chkSmooth").onchange = e => { state.smoothContours = e.target.checked; renderMap(false); };
+    document.getElementById("rangeOpacity").oninput = e => {
+      state.shadingOpacity = Number(e.target.value) / 100;
+      document.getElementById("opacityVal").textContent = `${e.target.value}%`;
+      renderMap(true);
+      scheduleFullRender();
+    };
+    document.getElementById("rangeBarbDensity").oninput = e => {
+      state.barbDensity = Number(e.target.value);
+      const labels = { 1: "稀疏", 2: "標準", 3: "密集" };
+      document.getElementById("barbDensityVal").textContent = labels[state.barbDensity];
+      renderMap(false);
+    };
+
+    // Animation controls
+    function togglePlay() {
+      state.playing = !state.playing;
+      document.getElementById("playIcon").textContent = state.playing ? "⏸" : "▶";
+      document.getElementById("playText").textContent = state.playing ? "暫停" : "播放";
+      if (state.playing) {
+        state.playTimer = setInterval(() => {
+          state.stepIdx = (state.stepIdx + 1) % state.gfs.steps.length;
+          syncTimeUI();
+          renderMap(false);
+        }, 1200);
+      } else {
+        clearInterval(state.playTimer);
+      }
+    }
+    document.getElementById("btnPlay").onclick = togglePlay;
+    document.getElementById("btnPrev").onclick = () => {
+      state.stepIdx = (state.stepIdx - 1 + state.gfs.steps.length) % state.gfs.steps.length;
+      syncTimeUI();
+      renderMap(false);
+    };
+    document.getElementById("btnNext").onclick = () => {
+      state.stepIdx = (state.stepIdx + 1) % state.gfs.steps.length;
+      syncTimeUI();
+      renderMap(false);
+    };
+
+    // Keyboard shortcuts (1-5 levels, Left/Right forecast steps, Space play/pause)
+    window.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      const lvMap = { "1": "sfc", "2": "850", "3": "700", "4": "500", "5": "300" };
+      if (lvMap[e.key]) {
+        state.level = lvMap[e.key];
+        syncLevelUI();
+        renderMap(false);
+      } else if (e.key === "ArrowRight") {
+        document.getElementById("btnNext").click();
+      } else if (e.key === "ArrowLeft") {
+        document.getElementById("btnPrev").click();
+      } else if (e.key === " ") {
+        e.preventDefault();
+        togglePlay();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (!state.gfs) return;
+      fitFixedDomain();
+      renderMap(false);
+    });
+
+    window.addEventListener("themechange", () => {
+      if (state.mapStyle === "auto") {
+        updateMapStyleButton();
+        renderMap(false);
+      }
+    });
+
+    // =========================================================================
+    // 14. BOOTSTRAP & AUTO-UPDATE LATEST INITIAL FIELD (Netlify + GitHub Live Feed)
+    // =========================================================================
+    const isHttpHosted = window.location.protocol === "http:" || window.location.protocol === "https:";
+    const isLocalServer = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+    const REMOTE_GFS_URL = "https://raw.githubusercontent.com/mangoapple123/east-asia-weather-charts/main/public/data/gfs_east_asia.json";
+    let toastTimer = null;
+
+    if ("serviceWorker" in navigator && isHttpHosted && !isLocalServer) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+    function showUpdateToast(msg) {
+      const el = document.getElementById("updateToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 5000);
+    }
+
+    function getRunSignature(gfs) {
+      if (!gfs || !gfs.meta) return "";
+      const m = gfs.meta;
+      const rid = m.run_id || `${m.run_date || ""}_${m.cycle || ""}`;
+      return `${rid}#${(gfs.steps || []).length}`;
+    }
+
+    async function fetchBestGfsJson() {
+      const urls = isLocalServer
+        ? [`/data/gfs_east_asia.json?t=${Date.now()}`]
+        : [`${REMOTE_GFS_URL}?t=${Date.now()}`, `/data/gfs_east_asia.json?t=${Date.now()}`];
+      for (const u of urls) {
+        try {
+          const res = await fetch(u, { cache: "no-store" });
+          if (res.ok) return await res.json();
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    async function applyDataset(newGfs, isLiveReload = false) {
+      const oldRun = state.gfs && state.gfs.meta ? (state.gfs.meta.run_id || `${state.gfs.meta.run_date}_${state.gfs.meta.cycle}`) : "";
+      const newRun = newGfs.meta.run_id || `${newGfs.meta.run_date}_${newGfs.meta.cycle}`;
+
+      state.gfs = newGfs;
+      state.decodedCache.clear();
+
+      if (isLiveReload && newRun !== oldRun) {
+        state.stepIdx = 0;
+      } else if (state.stepIdx >= state.gfs.steps.length) {
+        state.stepIdx = 0;
+      }
+
+      const m = state.gfs.meta;
+      document.getElementById("modelBadge").textContent = m.model;
+      document.getElementById("initInfo").textContent =
+        `最新初始場 Init: ${m.init_cst} (${m.init_utc}) · 中央氣象署 ASAS 標準底圖範圍`;
+
+      buildTimeButtons();
+      syncLevelUI();
+      syncTimeUI();
+      fitFixedDomain();
+      await renderMap(false);
+
+      if (isLiveReload) {
+        showUpdateToast(`✓ 初始場已更新至最新 (${m.init_cst})`);
+      }
+    }
+
+    async function checkLiveServerStatus(silent = true) {
+      if (!isHttpHosted) return;
+      document.getElementById("btnRefreshData").classList.remove("hidden");
+      const pill = document.getElementById("liveStatusPill");
+      pill.classList.remove("hidden");
+      const lbl = document.getElementById("refreshLabel");
+
+      if (isLocalServer) {
+        try {
+          const res = await fetch(`/api/status?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) return;
+          const st = await res.json();
+          if (st.updating) {
+            lbl.textContent = "檢查更新中…";
+            pill.textContent = "正在抓取新初始場…";
+            setTimeout(() => checkLiveServerStatus(false), 3000);
+            return;
+          }
+          lbl.textContent = "更新初始場";
+          pill.textContent = st.last_checked_cst ? `自動追蹤 · 已檢查 ${st.last_checked_cst.slice(11, 16)}` : "自動追蹤最新初始場";
+          const remoteSig = `${st.run_id}#${st.steps_count}`;
+          if (st.run_id && st.steps_count > 0 && remoteSig !== getRunSignature(state.gfs)) {
+            const fresh = await fetchBestGfsJson();
+            if (fresh) await applyDataset(fresh, true);
+          } else if (!silent) {
+            showUpdateToast(`目前已是最新初始場 (${st.init_cst || state.gfs.meta.init_cst})`);
+          }
+        } catch (_) {}
+        return;
+      }
+
+      // Public Netlify PWA mode: check latest auto-updated GFS dataset directly
+      try {
+        const fresh = await fetchBestGfsJson();
+        const nowStr = new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit" });
+        lbl.textContent = "更新初始場";
+        pill.textContent = `每日自動更新 · ${nowStr}`;
+        if (fresh && getRunSignature(fresh) !== getRunSignature(state.gfs)) {
+          await applyDataset(fresh, true);
+        } else if (!silent && state.gfs) {
+          showUpdateToast(`目前已是最新初始場 (${state.gfs.meta.init_cst})`);
+        }
+      } catch (_) {
+        lbl.textContent = "更新初始場";
+      }
+    }
+
+    document.getElementById("btnRefreshData").onclick = async () => {
+      if (!isHttpHosted) return;
+      document.getElementById("refreshLabel").textContent = "檢查中…";
+      if (isLocalServer) {
+        try {
+          await fetch("/api/refresh", { method: "POST" });
+          setTimeout(() => checkLiveServerStatus(false), 2000);
+        } catch (_) {
+          document.getElementById("refreshLabel").textContent = "更新初始場";
+        }
+      } else {
+        await checkLiveServerStatus(false);
+      }
+    };
+
+    async function boot() {
+      try {
+        let loadedLive = false;
+        if (isHttpHosted) {
+          try {
+            const [geoRes, liveGfs] = await Promise.all([
+              fetch(`/data/east_asia_geo.json`, { cache: "default" }),
+              fetchBestGfsJson(),
+            ]);
+            if (geoRes.ok && liveGfs) {
+              state.geo = await geoRes.json();
+              updateMapStyleButton();
+              await applyDataset(liveGfs, false);
+              loadedLive = true;
+            }
+          } catch (_) {}
+        }
+
+        if (!loadedLive) {
+          if (window.__EMBEDDED_GEO__ && window.__EMBEDDED_GFS__) {
+            state.geo = window.__EMBEDDED_GEO__;
+            updateMapStyleButton();
+            await applyDataset(window.__EMBEDDED_GFS__, false);
+          } else {
+            throw new Error("找不到氣象資料來源");
+          }
+        }
+
+        if (isHttpHosted) {
+          checkLiveServerStatus(true);
+          setInterval(() => checkLiveServerStatus(true), isLocalServer ? 60000 : 600000);
+        }
+      } catch (err) {
+        console.error(err);
+        document.getElementById("initInfo").textContent = `載入失敗: ${err.message}`;
+      }
+    }
+
+    boot();
+  })();
+  </script>
+</body>
+</html>

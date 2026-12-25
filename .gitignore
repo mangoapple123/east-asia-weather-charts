@@ -3,5 +3,5 @@ __pycache__/
 *.pyc
 *.tmp
 .env
-index.html
-compact.html
+/index.html
+/compact.html
